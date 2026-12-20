@@ -37,5 +37,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | ViragsSocial | `ViragsSocial` | API 16 (was 12). No code changes needed. |
 | CombatProficiencyTheory | `CombatProficiencyTheory` | API 16 (was 9). Mana calls changed to Focus (`GetMaxFocus` etc.). Inspect scores attach to the Character addon's inspect window (API 16 has no separate Inspect addon, so inspecting errored). The character sheet score no longer stacks a new copy each time you open it. Removed an ICComm broadcast that used the removed channel API and that nothing received. |
 | TapThat | `TapThat` | API 16 (was 11). No code changes needed. Newly installed. |
+| ViragsAutoCircuit | `ViragsAutoCircuit` | **Rewritten** for API 16 (was 9). The old addon drove the microchip circuit boards, which this client no longer has. The new version records the craft you make in the normal crafting window (power core, socket properties and charges, AP/SP split) and repeats it N times, or runs a saved queue of crafts. It stops cleanly when materials, power cores, money, bag space or the station run out. `/vac` opens it. The old desired-core/special and rune-slot options are gone (nothing is random any more). |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.
