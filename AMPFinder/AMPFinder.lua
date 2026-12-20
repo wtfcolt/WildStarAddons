@@ -1620,7 +1620,8 @@ function AMPFinder:UpdateInterfaceMenuAlerts()
 	local tEldanAugmentationData = AbilityBook.GetEldanAugmentationData(AbilityBook.GetCurrentSpec())
 	local nAmpsUnlearned = 0
 
-	if (tEldanAugmentationData ~= nil) then 
+	-- API 16 returns false (not nil) until the AMP data has loaded
+	if type(tEldanAugmentationData) == "table" and tEldanAugmentationData.tAugments then 
 		nAmpsUnlearned = #tEldanAugmentationData.tAugments
 	
 		for idx = 1, #tEldanAugmentationData.tAugments do

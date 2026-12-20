@@ -15,7 +15,7 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | --- | --- | --- |
 | PratLite (chat) | `PratLite`, `PratLiteLink`, `PratLitePanel`, `PratLiteSocial`, `PratLite_Whisper` | API 16 (was 12). Fixes `PratLite.lua:1378: table index is nil`. The addon expects chat channels (Advice, German/French zone and advice) that this client doesn't have, so it now skips any channel the client lacks. |
 | NexusPanel | `NexusPanel` | API 16 (was 9); uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. Adds an "Auto-hide after X seconds" option (in the panel's options under Show Options, or `/np autohide <seconds>` / `/np autohide off`). The panel fades out after that many seconds without the mouse over it, and hovering brings it back. |
-| AMPFinder | `AMPFinder` | API 16 (was 9). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
+| AMPFinder | `AMPFinder` | API 16 (was 9). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. Fixes `AMPFinder.lua:1624: attempt to index local 'tEldanAugmentationData' (a boolean value)`: the client returns `false` until AMP data has loaded. |
 | Builder | `Builder` | API 16 (was 15). No code changes needed. |
 | GuildBankTools | `GuildBankTools` | API 16 (was 14). No code changes needed. |
 | Interruptor | `Interruptor` | API 16 (was 11). No code changes needed. |
