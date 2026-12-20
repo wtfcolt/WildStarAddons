@@ -106,7 +106,8 @@ function CombatProficiencyTheory:OnDocLoaded()
 		Apollo.RegisterEventHandler("Inspect", 							"OnInspect",self)
 		
 		self.timerDelay = ApolloTimer.Create(1.0, true, "OnTimer", self)
-		self.chanCPT = ICCommLib.JoinChannel("ProficiencyTheoryChannel", "OnCPTMessage", self)
+		-- API 16: the old ICComm broadcast was removed (old JoinChannel form, table
+		-- messages, and no handler for it); the score is still saved per character.
 		-- Do additional Addon initialization here
 		if not self.tCPTMeta then
 			tCPTMeta = {}
@@ -171,7 +172,6 @@ function CombatProficiencyTheory:OnPreloadComplete()
 		local nCombatEfficacy = tCPTValues.Score 
 		table.insert(tCPTMeta, {["ExportTime"] = nExportTime, ["PlayerName"] = strPlayerName, {["ClassId"] = nClassId, ["Class"] = strPlayerClass, ["Level"] = nPlayerLevel, ["Proficiency"] = strProficiencyLabel, ["Efficiacy"] = nCombatEfficacy}})
 	end
-	self.chanCPT:SendMessage(tCPTMeta)
 end
 
 function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
@@ -181,7 +181,7 @@ function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
 	local nSP = tPlayerUnit:GetSupportPower()
 	--if not tPlayerUnit:GetMana() then
 	--else 
-	local nMana = tPlayerUnit:GetMaxMana()
+	local nMana = tPlayerUnit:GetMaxFocus() or 0 -- API 16: was GetMaxMana
 	--end
 	if nAP and nSP then 
 		if nAP > nSP then 
@@ -219,9 +219,9 @@ function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
 			local nPower = nSP + (tPlayerUnit:GetLevel() * knBonusPowerPerLevel)
 			local nCritChance = tPlayerUnit:GetCritChance()
 			local nCritSeverity = tPlayerUnit:GetCritSeverity()
-			local nManaRegen = tPlayerUnit:GetManaRegenInCombat()*2*180 --180 seconds = 3 minute fight
-			local nManaCostReduction = tPlayerUnit:GetManaCostModifier()
-			local nMana = tPlayerUnit:GetMaxMana()
+			local nManaRegen = (tPlayerUnit:GetFocusRegenInCombat() or 0)*2*180 --180 seconds = 3 minute fight
+			local nManaCostReduction = tPlayerUnit:GetFocusCostModifier() or 0
+			local nMana = tPlayerUnit:GetMaxFocus() or 0
 			local strProficiency = "Healing"
 			local iconHealing = iconHealingProf
 			local nScoreCalc = math.floor((nPower + (nPower * nCritChance * (nCritSeverity - 1)) * ( (nMana + nManaRegen)/(1 - nManaCostReduction) ) / 1000) / knHealingNormalizingModifer) --need data for this, needs to account for regen in combat
@@ -251,11 +251,16 @@ end
 
 function CombatProficiencyTheory:OnToggleCharacterWindow()
 	local CharHook = Apollo.GetAddon("Character")
-    self.wndCharSheet = CharHook.wndCharacter
-	self.wndEmbed = Apollo.LoadForm(self.xmlDoc,"wndCPTEmbed",self.wndCharSheet, self)
-	self.wndEmbed:SetAnchorOffsets(328,178,404,243)
 	local tPlayerUnit = GameLib.GetPlayerUnit()
+	if not CharHook or not CharHook.wndCharacter or not tPlayerUnit then return end
+	-- create the embed once instead of stacking a new one on every toggle
+	if not (self.wndEmbed and self.wndEmbed:IsValid()) or self.wndCharSheet ~= CharHook.wndCharacter then
+		self.wndCharSheet = CharHook.wndCharacter
+		self.wndEmbed = Apollo.LoadForm(self.xmlDoc,"wndCPTEmbed",self.wndCharSheet, self)
+		self.wndEmbed:SetAnchorOffsets(328,178,404,243)
+	end
 	tCPTValues = self:CombatEffectiveness(tPlayerUnit)
+	if not tCPTValues then return end
 	local strPlayerProficiency = tCPTValues.Proficiency
 	local nPlayerScore = tCPTValues.Score 
 	local iconProf = tCPTValues.Icon
@@ -270,12 +275,21 @@ function CombatProficiencyTheory:OnToggleCharacterWindow()
 end
 
 function CombatProficiencyTheory:OnInspect(unitInspecting, arItems)
-	local InspectHook = Apollo.GetAddon("Inspect")
-    self.wndInspectSheet= InspectHook.wndCharacter
+	-- API 16: inspecting is handled by the Character addon (there is no "Inspect" addon),
+	-- which creates its inspect window in its own handler for this event; wait for it.
+	self.unitInspecting = unitInspecting
+	self.timerInspect = ApolloTimer.Create(0.1, false, "OnInspectDelayed", self)
+end
+
+function CombatProficiencyTheory:OnInspectDelayed()
+	local CharHook = Apollo.GetAddon("Character")
+	local tPlayerUnit = self.unitInspecting
+	if not CharHook or not CharHook.wndInspect or not CharHook.wndInspect:IsValid() or not tPlayerUnit then return end
+	self.wndInspectSheet = CharHook.wndInspect
 	self.wndInspectEmbed = Apollo.LoadForm(self.xmlDoc,"wndCPTInspectEmbed",self.wndInspectSheet, self)
 	self.wndInspectEmbed:SetAnchorOffsets(329,144,405,209)
-	local tPlayerUnit = unitInspecting
 	tCPTInspectValues = self:CombatEffectiveness(tPlayerUnit)
+	if not tCPTInspectValues then return end
 	local strPlayerProficiency = tCPTInspectValues.Proficiency
 	local nPlayerScore = tCPTInspectValues.Score 
 	local iconProf = tCPTInspectValues.Icon
