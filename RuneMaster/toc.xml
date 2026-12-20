@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="Potato" APIVersion="12" Name="RuneMaster" Description="">
+<Addon Author="Potato" APIVersion="16" Name="RuneMaster" Description="">
 	<Script Name="Libs/LibJSON/LibJSON-2.5.lua"/>
     <Script Name="RuneMaster.lua"/>
     <Script Name="RuneMaster_Data.lua"/>
