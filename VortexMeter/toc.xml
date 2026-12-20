@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<Addon Author="Vince, Vim" APIVersion="11" Name="VortexMeter" Description="Vortex Meter" Version="">
+<Addon Author="Vince, Vim" APIVersion="16" Name="VortexMeter" Description="Vortex Meter" Version="">
 	<Script Name="VortexMeter.lua"/>
 	<Script Name="locales/English.lua"/>
 	<Script Name="VortexMeter_Utilities.lua"/>
