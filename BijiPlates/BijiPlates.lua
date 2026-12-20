@@ -327,7 +327,7 @@ function BijiPlates:OnLoad()
 	Apollo.RegisterEventHandler("UnitTextBubblesDestroyed", 	"OnUnitTextBubbleToggled", self)
 	Apollo.RegisterEventHandler("TargetUnitChanged", 			"OnTargetUnitChanged", self)
 	Apollo.RegisterEventHandler("UnitEnteredCombat", 			"OnEnteredCombat", self)
-	Apollo.RegisterEventHandler("VarChange_FrameCount", 		"OnFrame", self)
+	Apollo.RegisterEventHandler("NextFrame", 					"OnFrame", self) -- API 16: was VarChange_FrameCount
 	Apollo.RegisterEventHandler("UnitNameChanged", 				"OnUnitNameChanged", self)
 	Apollo.RegisterEventHandler("KeyBindingKeyChanged", 		"OnKeyBindingUpdated", self)
 	Apollo.RegisterEventHandler("UnitPvpFlagsChanged", 			"OnUnitPvpFlagsChanged", self)
@@ -2771,7 +2771,7 @@ function BijiPlates:ShowRewardIcons(tNameplate)
 			local tAllChallenges = ChallengesLib.GetActiveChallengeList()
 			
 			for index, clgCurr in pairs(tAllChallenges) do
-				if clgCurr ~= nil and tRewardInfo[idx].idChallenge == clgCurr:GetId() and clgCurr:IsActivated() and not clgCurr:IsInCooldown() and not clgCurr:ShouldCollectReward() then
+				if clgCurr ~= nil and tRewardInfo[idx].idChallenge == clgCurr:GetId() and clgCurr:IsActivated() and not clgCurr:IsInCooldown() then -- API 16: ShouldCollectReward no longer exists
 					bActiveChallenge = true
 					break
 				end
