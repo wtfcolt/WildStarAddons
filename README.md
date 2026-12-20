@@ -32,5 +32,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | Healie | `Healie` | API 16 (was 11). No code changes needed. |
 | KuronaLoot | `KuronaLoot` | API 16 (was 15). No code changes needed. |
 | RuneMaster | `RuneMaster` | API 16 (was 12). No code changes needed. |
+| Catalog | `Catalog` | API 16 (was 9). The wishlist loot alert works again: `LootedItem` no longer exists, so it now listens for `ChannelUpdate_Loot` (your own loot only). |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.

@@ -16,7 +16,19 @@ end
 
 function Wishlist:OnEnable()
   Apollo.RegisterEventHandler("LootRollUpdate", "OnGroupLoot", self)
-  Apollo.RegisterEventHandler("LootedItem", "OnItemLooted", self)
+  -- API 16: LootedItem is gone; your own loot now arrives as ChannelUpdate_Loot
+  Apollo.RegisterEventHandler("ChannelUpdate_Loot", "OnChannelUpdate_Loot", self)
+end
+
+function Wishlist:OnChannelUpdate_Loot(eType, tEventArgs)
+  if eType ~= GameLib.ChannelUpdateLootType.Item or not tEventArgs or not tEventArgs.itemNew then
+    return
+  end
+  -- unitLooter is only set when a group member looted it
+  if tEventArgs.unitLooter and not tEventArgs.unitLooter:IsThePlayer() then
+    return
+  end
+  self:OnItemLooted(tEventArgs.itemNew, tEventArgs.nCount or 1)
 end
 
 function Wishlist:OnDocumentReady()
