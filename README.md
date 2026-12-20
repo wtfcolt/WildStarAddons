@@ -15,7 +15,7 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | --- | --- | --- |
 | PratLite (chat) | `PratLite`, `PratLiteLink`, `PratLitePanel`, `PratLiteSocial`, `PratLite_Whisper` | Fixes `PratLite.lua:1378: table index is nil`. The addon expects chat channels (Advice, German/French zone and advice) that this client doesn't have, so it now skips any channel the client lacks. |
 | NexusPanel | `NexusPanel` | Adds an "Auto-hide after X seconds" option (in the panel's options under Show Options, or `/np autohide <seconds>` / `/np autohide off`). The panel fades out after that many seconds without the mouse over it, and hovering brings it back. |
-| AMPFinder | `AMPFinder` | API 16 (was 9). No code changes needed. |
+| AMPFinder | `AMPFinder` | API 16 (was 9). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
 | Builder | `Builder` | API 16 (was 15). No code changes needed. |
 | GuildBankTools | `GuildBankTools` | API 16 (was 14). No code changes needed. |
 | Interruptor | `Interruptor` | API 16 (was 11). No code changes needed. |
@@ -24,14 +24,14 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | KuronaSalvage | `KuronaSalvage` | API 16 (was 15). No code changes needed. |
 | Protostar Multifunction Tool | `protostar-multifunction-tool` | API 16 (was 11). No code changes needed. |
 | RareTracker | `raretracker` | API 16 (was 14). No code changes needed. |
-| tLoot | `tLoot` | API 16 (was 15). No code changes needed. |
+| tLoot | `tLoot` | API 16 (was 15). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
 | VortexMeter | `VortexMeter` | API 16 (was 11). No code changes needed. |
 | RaidCore | `RaidCore` | Already API 16; checked, no changes needed. |
 | Threat | `Threat` | Already API 16; checked, no changes needed. |
 | KuronaBags | `KuronaBags` | API 16 (was 15). Fixes `/kb test` erroring on a removed `OnLootedMoney` function. |
 | Healie | `Healie` | API 16 (was 11). No code changes needed. |
 | KuronaLoot | `KuronaLoot` | API 16 (was 15). No code changes needed. |
-| RuneMaster | `RuneMaster` | API 16 (was 12). No code changes needed. |
+| RuneMaster | `RuneMaster` | API 16 (was 12). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
 | Catalog | `Catalog` | API 16 (was 9). The wishlist loot alert works again: `LootedItem` no longer exists, so it now listens for `ChannelUpdate_Loot` (your own loot only). |
 | BijiPlates | `BijiPlates` | API 16 (was 9). The per-frame nameplate redraw now uses `NextFrame` (the documented event Carbine's UI uses) instead of the undocumented `VarChange_FrameCount`. Removed a call to the removed `Challenge:ShouldCollectReward` that errored on challenge reward icons. |
 

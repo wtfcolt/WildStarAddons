@@ -973,7 +973,8 @@ local function repositionAugmentationTooltip(wndTooltip)
 	local wndParent = wndTooltip
 	while(wndParent:GetParent() ~= nil) do wndParent = wndParent:GetParent() end
 	
-	local nScreenWidth, nScreenHeight = Apollo:GetScreenSize()
+	local tDisplay = Apollo.GetDisplaySize() -- API 16: replaces Apollo.GetScreenSize()
+	local nScreenWidth, nScreenHeight = tDisplay.nWidth, tDisplay.nHeight
 	local parentX, parentY = wndParent:GetPos()
 	local nLeft, nTop, nRight, nBottom = wndTooltip:GetAnchorOffsets()
 	if ((parentX + nRight + 875) > nScreenWidth) then
