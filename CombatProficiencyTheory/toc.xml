@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="OTG Addon Crew" APIVersion="9" Name="CombatProficiencyTheory" Description="" Version=".02">
+    <Script Name="CombatProficiencyTheory.lua"/>
+    <Form Name="CombatProficiencyTheory.xml"/>
+</Addon>
