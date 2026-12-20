@@ -15,7 +15,7 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | --- | --- | --- |
 | PratLite (chat) | `PratLite`, `PratLiteLink`, `PratLitePanel`, `PratLiteSocial`, `PratLite_Whisper` | Fixes `PratLite.lua:1378: table index is nil`. The addon expects chat channels (Advice, German/French zone and advice) that this client doesn't have, so it now skips any channel the client lacks. |
 | NexusPanel | `NexusPanel` | Adds an "Auto-hide after X seconds" option (in the panel's options under Show Options, or `/np autohide <seconds>` / `/np autohide off`). The panel fades out after that many seconds without the mouse over it, and hovering brings it back. |
-| AMPFinder | `AMPFinder` | API 16. Refreshes the AMP pane on world changes again (`VarChange_ZoneName` no longer exists; now uses `ChangeWorld`). |
+| AMPFinder | `AMPFinder` | API 16 (was 9). No code changes needed. |
 | Builder | `Builder` | API 16 (was 15). No code changes needed. |
 | GuildBankTools | `GuildBankTools` | API 16 (was 14). No code changes needed. |
 | Interruptor | `Interruptor` | API 16 (was 11). No code changes needed. |
