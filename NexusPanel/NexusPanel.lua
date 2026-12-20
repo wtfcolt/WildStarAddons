@@ -1497,7 +1497,8 @@ end
 function NexusPanel:SetAnchor(anchor)
 	if self.wndMain and self.wndMain:IsShown() then
 		l,t,r,b = self.wndMain:GetAnchorOffsets()
-		w, h = Apollo.GetScreenSize()
+		local tDisplay = Apollo.GetDisplaySize() -- API 16: replaces Apollo.GetScreenSize()
+		w, h = tDisplay.nWidth, tDisplay.nHeight
 		if anchor == "left" then
 			self.wndMain:SetAnchorOffsets(0,t,(r-l),b)
 		elseif anchor == "center" then
