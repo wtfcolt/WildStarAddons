@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Tsulong" APIVersion="11" Name="Healie" Description="Target Assist for healing, Will target the Lowest HP Person in your Party, within Range!
+
+Added the ability to select your own Custom hotkey, and custom range. " Version="2.7">
+    <Script Name="Healie.lua"/>
+    <Form Name="Healie.xml"/>
+</Addon>
