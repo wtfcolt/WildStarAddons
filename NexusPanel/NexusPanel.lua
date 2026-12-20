@@ -79,6 +79,8 @@ function NexusPanel:new(o)
 	o.config.lastLogin = nil
 	o.config.version = ""
 	o.config.chkbHideWSCurrency = false
+	o.config.chkbAutoHide = false
+	o.config.nAutoHideSeconds = 10
 	o.config.layer = 
 	{
 		["LocationPanel"] = 0,
@@ -124,6 +126,13 @@ function NexusPanel:OnLoad()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexusPanel.xml")
 	--self.wndMain = Apollo.LoadForm(self.xmlDoc, "Panel", nil, self)
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
+	self.nAutoHideLast = os.time()
+	if ApolloTimer then
+		self.timerAutoHide = ApolloTimer.Create(0.25, true, "OnAutoHideTimer", self)
+	else
+		Apollo.CreateTimer("NPAutoHideTimer", 0.25, true)
+		Apollo.RegisterTimerHandler("NPAutoHideTimer", "OnAutoHideTimer", self)
+	end
 	
 	--VARIABLES
 	self.data = {}
@@ -669,7 +678,7 @@ function NexusPanel:UpdatePanel()
 			self.wndMain:SetStyle("AutoFade",true)
 		else
 			self.wndMain:SetStyle("AutoFade",false)
-			self.wndMain:SetOpacity(1)
+			if not self.config.chkbAutoHide then self.wndMain:SetOpacity(1) end
 			self.wndMain:Show(true)
 		end
 		--Lock
@@ -1562,6 +1571,7 @@ function NexusPanel:OnCancel()
 end
 
 function NexusPanel:OnPanelMouseEnter()
+	self:RevealAutoHide()
 	--if self.config.chkbShowModeMouseOver then
 	--	self.wndMain:SetOpacity(1)
 		--self.wndMain:Show(true)
@@ -1709,6 +1719,8 @@ function NexusPanel:OnOptionsPanelWindowShow(wndHandler, wndControl)
 			end
 		end
 	end	
+	local wndSeconds = self.wndOptionsContainer:FindChild("txtAutoHideSeconds")
+	if wndSeconds then wndSeconds:SetText(tostring(self.config.nAutoHideSeconds or 10)) end
 
 end
 
@@ -1748,6 +1760,7 @@ end
 function NexusPanel:OnSlashCommand(strCmd, strParam)
 	if strParam ~= "" then
 		if strParam == "show" then
+			self:RevealAutoHide()
 			self.bHideMainWindow = false
 			self.wndMain:Show(true)
 		elseif strParam == "hide" then
@@ -1761,6 +1774,20 @@ function NexusPanel:OnSlashCommand(strCmd, strParam)
 			self:ShowOptions()
 		elseif strParam == "reset" then
 			self:ResetData()
+		elseif strParam:match("^autohide") then
+			local strArg = strParam:match("^autohide%s+(%S+)")
+			local nSeconds = tonumber(strArg)
+			if strArg == "off" then
+				self.config.chkbAutoHide = false
+				self:WriteChat("Auto-hide off")
+			elseif nSeconds and nSeconds >= 1 then
+				self.config.nAutoHideSeconds = math.floor(nSeconds)
+				self.config.chkbAutoHide = true
+				self:WriteChat("Auto-hide after " .. self.config.nAutoHideSeconds .. " seconds")
+			else
+				self:WriteChat("Usage: /np autohide <seconds> | /np autohide off")
+			end
+			self:RevealAutoHide()
 		else
 			--
 			self:SetPanelVisibility()
@@ -1820,6 +1847,48 @@ function NexusPanel:OnRestore(eType, tSave)
 			self.config.tWindowLocation = WindowLocation.new(tSave.tWindowLocation)
 		end
 	end	
+	if self.config.chkbAutoHide == nil then self.config.chkbAutoHide = false end
+	if type(self.config.nAutoHideSeconds) ~= "number" then self.config.nAutoHideSeconds = 10 end
+end
+
+-----------------------------------------------------------------------------------------------
+-- Auto-hide
+-----------------------------------------------------------------------------------------------
+-- Fades the panel out after nAutoHideSeconds without the mouse over it; hovering brings it back.
+function NexusPanel:RevealAutoHide()
+	self.nAutoHideLast = os.time()
+	if self.wndMain and self.bAutoHidden then
+		self.bAutoHidden = false
+		self.wndMain:SetOpacity(1, 25)
+	end
+end
+
+function NexusPanel:OnAutoHideTimer()
+	local wnd = self.wndMain
+	if not wnd or self.bHideMainWindow then return end
+	local bOptionsOpen = self.wndOptionsContainer and self.wndOptionsContainer:IsShown()
+	if not self.config.chkbAutoHide or self.config.chkbShowModeMouseOver or bOptionsOpen then
+		if self.bAutoHidden then
+			self.bAutoHidden = false
+			if not self.config.chkbShowModeMouseOver then wnd:SetOpacity(1, 25) end
+		end
+		self.nAutoHideLast = os.time()
+		return
+	end
+	if wnd:ContainsMouse() then
+		self:RevealAutoHide()
+	elseif not self.bAutoHidden and os.time() - (self.nAutoHideLast or 0) >= (self.config.nAutoHideSeconds or 10) then
+		self.bAutoHidden = true
+		wnd:SetOpacity(0, 4)
+	end
+end
+
+function NexusPanel:OnAutoHideSecondsChanged(wndHandler, wndControl, strText)
+	local nSeconds = tonumber(strText or wndControl:GetText())
+	if nSeconds and nSeconds >= 1 then
+		self.config.nAutoHideSeconds = math.floor(nSeconds)
+		self:RevealAutoHide()
+	end
 end
 -----------------------------------------------------------------------------------------------
 -- NexusPanel Instance
