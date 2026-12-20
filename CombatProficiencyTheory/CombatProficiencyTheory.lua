@@ -26,6 +26,13 @@ local iconTankProf = "IconSprites:Icon_Windows_UI_CRB_Attribute_CriticalHit"
 local iconAttackProf = "IconSprites:Icon_Windows_UI_CRB_Attribute_PvPOffense"
 local iconHealingProf = "IconSprites:Icon_Windows_UI_CRB_Attribute_Insight"
 local iconDefault = "CRB_Anim_Spinner:sprAnim_SpinnerLarge"
+
+-- API 16: combat stat getters (GetCritChance, GetStrikethroughChance, mitigations, ...)
+-- return { nAmount = <percent>, eDRState = ... } instead of a fraction. Convert back.
+local function Frac(v)
+	if type(v) == "table" then return (v.nAmount or 0) / 100 end
+	return v or 0
+end
 -----------------------------------------------------------------------------------------------
 -- Initialization
 -----------------------------------------------------------------------------------------------
@@ -168,6 +175,7 @@ function CombatProficiencyTheory:OnPreloadComplete()
 		local nCombatEfficacy = ""
 		local strName = tPlayerUnit:GetName()
 		tCPTValues = self:CombatEffectiveness(tPlayerUnit)
+		if not tCPTValues then return end
 		local strProficiencyLabel = tCPTValues.Proficiency
 		local nCombatEfficacy = tCPTValues.Score 
 		table.insert(tCPTMeta, {["ExportTime"] = nExportTime, ["PlayerName"] = strPlayerName, {["ClassId"] = nClassId, ["Class"] = strPlayerClass, ["Level"] = nPlayerLevel, ["Proficiency"] = strProficiencyLabel, ["Efficiacy"] = nCombatEfficacy}})
@@ -186,9 +194,9 @@ function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
 	if nAP and nSP then 
 		if nAP > nSP then 
 			local nPower = nAP + (tPlayerUnit:GetLevel() * knBonusPowerPerLevel)
-			local nStrikethroughChance = math.min(knBaseHit + tPlayerUnit:GetStrikethroughChance(), 1)
-			local nCritChance = tPlayerUnit:GetCritChance()
-			local nCritSeverity = tPlayerUnit:GetCritSeverity()
+			local nStrikethroughChance = math.min(knBaseHit + Frac(tPlayerUnit:GetStrikethroughChance()), 1)
+			local nCritChance = Frac(tPlayerUnit:GetCritChance())
+			local nCritSeverity = Frac(tPlayerUnit:GetCritSeverity())
 			local strProficiency = "Damage"
 			local iconAttack = iconAttackProf
 			local nScoreCalc = math.floor((nPower + (nPower * nCritChance * (nCritSeverity - 1)) * nStrikethroughChance)*knAssaultNormalizingModifier)
@@ -196,16 +204,16 @@ function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
 		return 	{["Proficiency"] = strProficiency, ["Score"] = nScore, ["Icon"] = iconAttack}
 		elseif (nSP > nAP) and (nMana == 0) then			
 			local nPower = nSP + (tPlayerUnit:GetLevel() * knBonusPowerPerLevel)
-			local nStrikethroughChance = math.min(knBaseHit + tPlayerUnit:GetStrikethroughChance(), 1)
-			local nCritChance = tPlayerUnit:GetCritChance()
-			local nCritSeverity = tPlayerUnit:GetCritSeverity()
+			local nStrikethroughChance = math.min(knBaseHit + Frac(tPlayerUnit:GetStrikethroughChance()), 1)
+			local nCritChance = Frac(tPlayerUnit:GetCritChance())
+			local nCritSeverity = Frac(tPlayerUnit:GetCritSeverity())
 			local nMaxHp = tPlayerUnit:GetMaxHealth()
 			local nMaxShield = tPlayerUnit:GetShieldCapacityMax()
-			local nDeflectCrit = tPlayerUnit:GetDeflectCritChance()
-			local nDeflectChance = tPlayerUnit:GetDeflectChance()
-			local nPhysResist = tPlayerUnit:GetPhysicalMitigation()
-			local nTechResist = tPlayerUnit:GetTechMitigation()
-			local nMagicResist = tPlayerUnit:GetMagicMitigation()
+			local nDeflectCrit = Frac(tPlayerUnit:GetDeflectCritChance())
+			local nDeflectChance = Frac(tPlayerUnit:GetDeflectChance())
+			local nPhysResist = Frac(tPlayerUnit:GetPhysicalMitigation())
+			local nTechResist = Frac(tPlayerUnit:GetTechMitigation())
+			local nMagicResist = Frac(tPlayerUnit:GetMagicMitigation())
 			local nTotalHP = (nMaxHp + nMaxShield) / (300*nPlayerLevel) -- scales down contribution from HP+Shield
 			local strProficiency = "Tanking"
 			local iconTank = iconTankProf
@@ -217,11 +225,13 @@ function CombatProficiencyTheory:CombatEffectiveness(tPlayerUnit)
 			return {["Proficiency"] = strProficiency, ["Score"] = nScore, ["Icon"] = iconTank}
 		else 
 			local nPower = nSP + (tPlayerUnit:GetLevel() * knBonusPowerPerLevel)
-			local nCritChance = tPlayerUnit:GetCritChance()
-			local nCritSeverity = tPlayerUnit:GetCritSeverity()
-			local nManaRegen = (tPlayerUnit:GetFocusRegenInCombat() or 0)*2*180 --180 seconds = 3 minute fight
-			local nManaCostReduction = tPlayerUnit:GetFocusCostModifier() or 0
+			local nCritChance = Frac(tPlayerUnit:GetCritChance())
+			local nCritSeverity = Frac(tPlayerUnit:GetCritSeverity())
 			local nMana = tPlayerUnit:GetMaxFocus() or 0
+			-- API 16: in-combat regen is a percent of max focus; cost modifier is a multiplier (1 = 100%)
+			local nManaRegen = Frac(tPlayerUnit:GetFocusRegenInCombat()) * nMana *2*180 --180 seconds = 3 minute fight
+			local tCostMod = tPlayerUnit:GetUnitProperty(Unit.CodeEnumProperties.FocusCostModifier)
+			local nManaCostReduction = math.min(math.max(1 - ((tCostMod and tCostMod.fValue) or 1), 0), 0.9)
 			local strProficiency = "Healing"
 			local iconHealing = iconHealingProf
 			local nScoreCalc = math.floor((nPower + (nPower * nCritChance * (nCritSeverity - 1)) * ( (nMana + nManaRegen)/(1 - nManaCostReduction) ) / 1000) / knHealingNormalizingModifer) --need data for this, needs to account for regen in combat
