@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="Virag & Benjiro" APIVersion="12" Name="ViragsSocial" Description="Improved Social Interface" Version="0.4">
+<Addon Author="Virag & Benjiro" APIVersion="16" Name="ViragsSocial" Description="Improved Social Interface" Version="0.4">
     <Script Name="Libs\LibJSON\LibJSON-2.5.lua"/>
     <Script Name="ViragsSocial.lua"/>
     <Script Name="ViragsSocialArrays.lua"/>

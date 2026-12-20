@@ -34,5 +34,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | RuneMaster | `RuneMaster` | API 16 (was 12). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
 | Catalog | `Catalog` | API 16 (was 9). The wishlist loot alert works again: `LootedItem` no longer exists, so it now listens for `ChannelUpdate_Loot` (your own loot only). |
 | BijiPlates | `BijiPlates` | API 16 (was 9). The per-frame nameplate redraw now uses `NextFrame` (the documented event Carbine's UI uses) instead of the undocumented `VarChange_FrameCount`. Removed a call to the removed `Challenge:ShouldCollectReward` that errored on challenge reward icons. |
+| ViragsSocial | `ViragsSocial` | API 16 (was 12). No code changes needed. |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.
