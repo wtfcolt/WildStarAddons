@@ -36,5 +36,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | BijiPlates | `BijiPlates` | API 16 (was 9). The per-frame nameplate redraw now uses `NextFrame` (the documented event Carbine's UI uses) instead of the undocumented `VarChange_FrameCount`. Removed a call to the removed `Challenge:ShouldCollectReward` that errored on challenge reward icons. |
 | ViragsSocial | `ViragsSocial` | API 16 (was 12). No code changes needed. |
 | CombatProficiencyTheory | `CombatProficiencyTheory` | API 16 (was 9). Mana calls changed to Focus (`GetMaxFocus` etc.). Inspect scores attach to the Character addon's inspect window (API 16 has no separate Inspect addon, so inspecting errored). The character sheet score no longer stacks a new copy each time you open it. Removed an ICComm broadcast that used the removed channel API and that nothing received. |
+| TapThat | `TapThat` | API 16 (was 11). No code changes needed. Newly installed. |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.
