@@ -805,7 +805,8 @@ function TLoot:ToggleOptionsWindow()
 	if self.bOptionsOpen then
 		self:SetOptionValues()
 		self.wndOptions:ToFront()
-		local nScreenWidth, nScreenHeight = Apollo.GetScreenSize()
+		local tDisplay = Apollo.GetDisplaySize() -- API 16: replaces Apollo.GetScreenSize()
+		local nScreenWidth, nScreenHeight = tDisplay.nWidth, tDisplay.nHeight
 		local nLeft, nTop, nRight, nBottom = self.wndOptions:GetRect()
 		local nWidth, nHeight = nRight - nLeft, nBottom - nTop
 		
@@ -838,7 +839,8 @@ function TLoot:OnOptionsWindowHide(wndHandler, wndControl)
 end
 
 function TLoot:OnOptionsWindowMove(wndHandler, wndControl, nOldLeft, nOldTop, nOldRight, nOldBottom)
-	local nScreenWidth, nScreenHeight = Apollo.GetScreenSize()
+	local tDisplay = Apollo.GetDisplaySize() -- API 16: replaces Apollo.GetScreenSize()
+	local nScreenWidth, nScreenHeight = tDisplay.nWidth, tDisplay.nHeight
 	local nPosLeft, nPosTop = self.wndOptions:GetPos()
 	self.settings.tOptionsWindowPos[1], self.settings.tOptionsWindowPos[2] = nPosLeft / nScreenWidth, nPosTop / nScreenHeight
 end
