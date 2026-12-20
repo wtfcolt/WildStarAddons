@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="KuronaSilversky" APIVersion="15" Name="KuronaBags" Description="Bags Bags Bags" Version="1">
+<Addon Author="KuronaSilversky" APIVersion="16" Name="KuronaBags" Description="Bags Bags Bags" Version="1">
     <Script Name="KuronaBags.lua"/>
     <Script Name="KuronaBank.lua"/>
     <Script Name="ItemPreview.lua"/>

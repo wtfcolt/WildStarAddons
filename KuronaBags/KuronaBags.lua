@@ -572,8 +572,6 @@ function KuronaBags:TestLootNote()
 	Apollo.StopTimer("LootNotificationGracePeriod")
 	Apollo.StopTimer("SmallLootTimer")
 
-	self:OnLootedMoney(GameLib.GetPlayerCurrency())
-	self:OnLootedMoney(GameLib.GetPlayerCurrency(Money.CodeEnumCurrencyType.Glory))
 	local equipped = GameLib.GetPlayerUnit():GetEquippedItems() 
 	for k,v in pairs(equipped) do
 		if k < 15 then
