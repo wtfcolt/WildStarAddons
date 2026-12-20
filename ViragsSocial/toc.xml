@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Virag & Benjiro" APIVersion="12" Name="ViragsSocial" Description="Improved Social Interface" Version="0.4">
+    <Script Name="Libs\LibJSON\LibJSON-2.5.lua"/>
+    <Script Name="ViragsSocial.lua"/>
+    <Script Name="ViragsSocialArrays.lua"/>
+    <Script Name="ViragsSocialNet.lua"/>
+    <Script Name="ViragsSocialCarbineFixes.lua"/>
+    <Script Name="ViragsSocialUI.lua"/>
+    <Script Name="ViragsSocialUtils.lua"/>
+    <Script Name="ViragsSocialGuildRanksDefault.lua"/>
+    <Script Name="ViragsSocialSettings.lua"/>
+    <Script Name="ViragsSocialScanner.lua"/>
+    <Script Name="ViragsSocialWho.lua"/>
+    <Script Name="ViragsSocialGroup.lua"/>
+    <Script Name="ViragsSocialNotifications.lua"/>
+    <Script Name="ViragsSocialGlobalChat.lua"/>
+    <Script Name="ViragsSocialTabListView.lua"/>
+
+    <Form Name="ViragsSocial.xml"/>
+
+    <ReplaceAddon Name="Circles"/>
+    <ReplaceAddon Name="GuildAlerts"/>
+    <ReplaceAddon Name="FriendsList"/>
+    <ReplaceAddon Name="Guild"/>
+    <ReplaceAddon Name="GuildContentInfo"/>
+    <ReplaceAddon Name="GuildContentRoster"/>
+    <ReplaceAddon Name="SocialPanel"/>
+    <ReplaceAddon Name="Who"/>
+</Addon>
