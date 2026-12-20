@@ -674,7 +674,7 @@ function AMPFinder:CompleteHookup()
 	self.wndMain:FindChild("PickerBtn"):Enable(true)
 	self.wndMain:FindChild("ClassFrame"):FindChild("ClassButton"):Enable(true)
 
-	Apollo.RegisterEventHandler("VarChange_ZoneName", 		"OnChangeZone", self)
+	Apollo.RegisterEventHandler("ChangeWorld", 			"OnChangeZone", self)
 	Apollo.RegisterEventHandler("SubZoneChanged", 			"OnChangeZone", self)
 
 	-- no longer tracking prestige now that we show costs
