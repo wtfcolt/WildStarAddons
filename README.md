@@ -25,7 +25,7 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | Protostar Multifunction Tool | `protostar-multifunction-tool` | API 16 (was 11). No code changes needed. |
 | RareTracker | `raretracker` | API 16 (was 14). No code changes needed. |
 | tLoot | `tLoot` | API 16 (was 15). Uses `Apollo.GetDisplaySize()` in place of the deprecated `Apollo.GetScreenSize()`. |
-| VortexMeter | `VortexMeter` | API 16 (was 11). No code changes needed. |
+| VortexMeter | `VortexMeter` | API 16 (was 11). Fixes `VortexMeter.lua:688: attempt to concatenate a nil value`: this client sometimes reports spells with no id or name, which crashed the combat handler; they are now tracked by name or as "Unknown". |
 | RaidCore | `RaidCore` | Already API 16; checked, no changes needed. |
 | Threat | `Threat` | Already API 16; checked, no changes needed. |
 | KuronaBags | `KuronaBags` | API 16 (was 15). Fixes `/kb test` erroring on a removed `OnLootedMoney` function. |

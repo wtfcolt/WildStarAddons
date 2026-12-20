@@ -97,14 +97,23 @@ function VortexMeter.GetDefaultWindowSettings()
 	return windowDefaultSettings
 end
 
+-- The client can hand us a spell with no data behind it, whose GetId() (and GetName/GetIcon)
+-- returns nil, so build the ability key without assuming an id.
+local function AbilityKey(info)
+	local spl = info.ability
+	local id = spl and spl:GetId()
+	if id == nil then
+		id = "?" .. tostring(spl and spl:GetName() or "unknown")
+	end
+	return id .. (info.periodic and "1" or "0")
+end
+
 local Ability = {}
 Ability.__index = Ability
 function Ability:new(info)
 	local self = {}
-	if info.ability:GetId() ~= nil then
-		self.detail = Abilities[info.ability:GetId() .. (info.periodic and "1" or "0")]
-		self.name = self.detail.name
-	end
+	self.detail = Abilities[AbilityKey(info)]
+	self.name = self.detail and self.detail.name or "Unknown"
 	self.type = info.damagetype
 	self.total = 0
 	self.totalHit = 0
@@ -121,7 +130,7 @@ function Ability:new(info)
 	self.deflects = 0
 
 	if info.owner then
-	  self.name = self.name .. " (Pet: " .. info.caster:GetName() .. ")"
+	  self.name = self.name .. " (Pet: " .. (info.caster:GetName() or "?") .. ")"
 	elseif info.periodic then
 	  self.name = self.name .. " (Dot)"
 	end
@@ -295,7 +304,7 @@ function Player:addStat(interactedWith, statType, stat, amount, info)
 	
 end
 function Player:addAbility(interactedWith, statType, stat, amount, info)
-	local abilityDetail = Abilities[info.ability:GetId() .. (info.periodic and "1" or "0")]
+	local abilityDetail = Abilities[AbilityKey(info)]
 	if self.reduced then
 		local ability = self.abilities[abilityDetail]
 		if not ability then
@@ -685,19 +694,20 @@ end
 
 
 local function AddGlobalAbility(info)
-	local key = info.ability:GetId() .. (info.periodic and "1" or "0")
+	local key = AbilityKey(info)
 	local ability = Abilities[key]
 	if not ability then
+		local spl = info.ability
 		Abilities[key] = {
-			name = info.ability:GetName(),
-			icon = info.ability:GetIcon(),
+			name = spl and spl:GetName() or "Unknown",
+			icon = spl and spl:GetIcon() or "",
 		}
 	end
 	return ability
 end
 
 local function AddGlobalUnit(detail, owner)
-	local id = detail:GetId() or (owner and (owner:GetId().."pet")) or -1
+	local id = detail:GetId() or (owner and owner:GetId() and (owner:GetId().."pet")) or -1
 	local unit = Units[id]
 	
 	if not unit then
