@@ -7,6 +7,14 @@ require "Window"
 require "GuildLib"
 require "Apollo" 
 
+-- Compatibility: this client lacks some chat channels (e.g. Advice). Hand back a placeholder
+-- key for any ChatChannel_* the client does not define, so tables keyed by them still build.
+local ChatSystemLib = setmetatable({}, { __index = function(_, k)
+	local v = _G.ChatSystemLib[k]
+	if v == nil and type(k) == "string" and k:find("^ChatChannel_") then v = "missing:" .. k end
+	return v
+end })
+
 -----------------------------------------------------------------------------------------------
 -- PratLitePanel Module Definition
 -----------------------------------------------------------------------------------------------
@@ -174,7 +182,7 @@ function PratLitePanel:OnChannelsNames(tColorCustomChannel, tColorCircleChannel)
 	    wndChannel:FindChild("Zone"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Zone])
 	    wndChannel:FindChild("PVP"):SetTextColor(tColor[ChatSystemLib.ChatChannel_ZonePvP])
 	    wndChannel:FindChild("Trade"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Trade])
-	    wndChannel:FindChild("Advice"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Advice])
+	    wndChannel:FindChild("Advice"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Advice] or tColor[ChatSystemLib.ChatChannel_Say])
 	    wndChannel:FindChild("Emote"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Emote])
 	    wndChannel:FindChild("1"):SetTextColor(tColor[ChatSystemLib.ChatChannel_Custom])
 	    wndChannel:FindChild("2"):SetTextColor(tColorCustom[2])

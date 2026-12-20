@@ -12,6 +12,14 @@ require "ChatSystemLib"
 require "GuildTypeLib"
 require "FriendshipLib"
 
+-- Compatibility: this client lacks some chat channels (e.g. Advice). Hand back a placeholder
+-- key for any ChatChannel_* the client does not define, so tables keyed by them still build.
+local ChatSystemLib = setmetatable({}, { __index = function(_, k)
+	local v = _G.ChatSystemLib[k]
+	if v == nil and type(k) == "string" and k:find("^ChatChannel_") then v = "missing:" .. k end
+	return v
+end })
+
 -------------------------------------------------------------------------------------
 -- PratLite Module Definition
 -----------------------------------------------------------------------------------------------
