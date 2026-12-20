@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="M3mph" APIVersion="9" Name="NexusPanel" Description="Toolbar with information about the session (level time, money, zone, FPS and more).">
+    <Script Name="NexusPanel.lua"/>
+    <Form Name="NexusPanel.xml"/>
+</Addon>

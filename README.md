@@ -1,0 +1,19 @@
+# WildStar Addons
+
+Addons patched to work with our WildStar client. Each folder is one addon.
+
+## Install
+
+Copy the addon folders into `%APPDATA%\NCSOFT\WildStar\Addons\`.
+On Linux/Proton the folder is in your prefix at `drive_c/users/steamuser/AppData/Roaming/NCSOFT/WildStar/Addons/`.
+
+If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game addon list.
+
+## Addons
+
+| Addon | Folders | Changes |
+| --- | --- | --- |
+| PratLite (chat) | `PratLite`, `PratLiteLink`, `PratLitePanel`, `PratLiteSocial`, `PratLite_Whisper` | Fixes `PratLite.lua:1378: table index is nil`. The addon expects chat channels (Advice, German/French zone and advice) that this client doesn't have, so it now skips any channel the client lacks. |
+| NexusPanel | `NexusPanel` | Adds an "Auto-hide after X seconds" option (in the panel's options under Show Options, or `/np autohide <seconds>` / `/np autohide off`). The panel fades out after that many seconds without the mouse over it, and hovering brings it back. |
+
+The first commit holds the addons as downloaded, so `git log -p` shows exactly what was changed.
