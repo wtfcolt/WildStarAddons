@@ -24,5 +24,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | KuronaSalvage | `KuronaSalvage` | API 16 (was 15). No code changes needed. |
 | Protostar Multifunction Tool | `protostar-multifunction-tool` | API 16 (was 11). No code changes needed. |
 | RareTracker | `raretracker` | API 16 (was 14). No code changes needed. |
+| tLoot | `tLoot` | API 16 (was 15). No code changes needed. |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.
