@@ -1,0 +1,70 @@
+commit f41ec8346fa7ab9573d875a4c749a60f1b67b1aa
+Author: Wobin <wobster@gmail.com>
+Date:   Sun Aug 30 01:27:22 2015 +1000
+
+    Cleaned up for API 11
+    Removed old style equipping, although it was magical
+    Now equips directly after first failure. We saved a click!
+
+commit c9a1be4cfb8c01682d2bfd30dbba9d3f723e1047
+Author: Wobin <wobster@gmail.com>
+Date:   Wed Jul 16 00:16:52 2014 +1000
+
+    Push to API 9
+
+commit a7ac8be4eba585e13d686433d2c771cad5879e3b
+Author: Wobin <wobster@gmail.com>
+Date:   Wed Jun 18 12:45:46 2014 +1000
+
+    Libsort update
+
+commit 0997c6ee78692857782fa7c60078be9881a0cc73
+Author: Wobin <wobster@gmail.com>
+Date:   Wed Jun 18 12:13:24 2014 +1000
+
+    Change event monitored to SpellFailed to allow reclicking on the same target
+    Filtered out farming
+
+commit 0ee19d0c7091e008545a30fc43ec4954d0744fe0
+Author: Wobin <wobster@gmail.com>
+Date:   Sun Jun 15 22:04:11 2014 +1000
+
+    Fix to avoid equipping then clicking on the 'next item'
+
+commit 56b73d8d6d1e9e779afd79eca122520cf274f89d
+Author: Wobin <wobster@gmail.com>
+Date:   Sat Jun 14 00:21:44 2014 +1000
+
+    Combat check
+
+commit abadfe82971a6c0df593ec0dc7d473c2bae4ad84
+Author: Wobin <wobster@gmail.com>
+Date:   Sat Jun 14 00:14:09 2014 +1000
+
+    Changed mouse function to work with KeybindFreedom
+    Now is language independant
+
+commit 6008215e4b6895097e2ccc59b4bc9ea883e84f73
+Author: Wobin <wobster@gmail.com>
+Date:   Fri Jun 13 01:00:23 2014 +1000
+
+    reference fix
+
+commit b4aa2f2a7a5f741b5e8d30b9dc18baf292003c00
+Author: Wobin <wobster@gmail.com>
+Date:   Thu Jun 12 23:46:04 2014 +1000
+
+    And done
+
+commit 58a83e502c5e0af5314b55fc956c34fd478504b2
+Author: Wobin <wobster@gmail.com>
+Date:   Wed Jun 11 16:22:52 2014 +1000
+
+    Added a reading
+
+commit 229e87311f0ed730a39ff20d660be706f1a87535
+Author: Wobin <wobster@gmail.com>
+Date:   Wed Jun 11 04:02:38 2014 +1000
+
+    Initial commit
+
