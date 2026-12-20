@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Auk" APIVersion="9" Name="BijiPlates" Description="Compact nameplates addon with seperated health and shield bars." Version="3.1">
+    <Script Name="BijiPlates.lua"/>
+    <Form Name="BijiPlates.xml"/>
+    <ReplaceAddon Name="Nameplates"/>
+</Addon>
