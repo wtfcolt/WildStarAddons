@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Virag" APIVersion="9" Name="ViragsAutoCircuit" Description="">
+    <Script Name="ViragsAutoCircuit.lua"/>
+	<Script Name="LibApolloFixes/LibApolloFixes-1.0.lua"/>
+    <Form Name="ViragsAutoCircuit.xml"/>
+</Addon>
