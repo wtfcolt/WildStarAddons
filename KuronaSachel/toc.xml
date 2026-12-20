@@ -1,4 +1,4 @@
-<Addon Name="KuronaSachel" Author="Carbine / Kurona" APIVersion="15" Version="" Description="Replaces the Supply Satchel with a modded version that works with KuronaBags">
+<Addon Name="KuronaSachel" Author="Carbine / Kurona" APIVersion="16" Version="" Description="Replaces the Supply Satchel with a modded version that works with KuronaBags">
     <Script Name="KuronaSachel.lua"/>
     <Form Name="KuronaSachel.xml"/>
     <ReplaceAddon Name="SupplySatchel"/>
