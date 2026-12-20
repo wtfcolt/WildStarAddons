@@ -1,4 +1,4 @@
-<Addon Name="KuronaSalvage" Author="Carbine / Kurona" APIVersion="15" Version="" Description="Replaces the ImprovedSalvage with a modded version that works with KuronaBags">
+<Addon Name="KuronaSalvage" Author="Carbine / Kurona" APIVersion="16" Version="" Description="Replaces the ImprovedSalvage with a modded version that works with KuronaBags">
     <Script Name="KuronaSalvage.lua"/>
     <Form Name="KuronaSalvage.xml"/>
     <ReplaceAddon Name="ImprovedSalvage"/>
