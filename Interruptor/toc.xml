@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="Quickblink" APIVersion="11" Name="Interruptor" Description="Enemy Castbar and Interrupt Armor" Version="2.8">
+<Addon Author="Quickblink" APIVersion="16" Name="Interruptor" Description="Enemy Castbar and Interrupt Armor" Version="2.8">
     <Script Name="Libs/GeminiAddon.lua"/>
     <Script Name="Libs/GeminiLocale.lua"/>
     <Script Name="Libs/enUS.lua"/>
