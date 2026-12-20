@@ -93,7 +93,8 @@ function RuneMaster:ToggleRuneSelection(tRune)
 			local tMouse = Apollo.GetMouse()
 			local nLeft, nTop = tMouse.x+5, tMouse.y+5
 			local tScreen = {}
-			tScreen.x,tScreen.y = Apollo.GetScreenSize()
+			local tDisplay = Apollo.GetDisplaySize() -- API 16: replaces Apollo.GetScreenSize()
+			tScreen.x,tScreen.y = tDisplay.nWidth, tDisplay.nHeight
 			if nLeft+nWidth > tScreen.x then
 				nLeft = tScreen.x-nWidth
 			end
