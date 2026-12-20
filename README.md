@@ -29,5 +29,6 @@ If an addon doesn't show up, turn on "Load Out of Date Addons" in the in-game ad
 | RaidCore | `RaidCore` | Already API 16; checked, no changes needed. |
 | Threat | `Threat` | Already API 16; checked, no changes needed. |
 | KuronaBags | `KuronaBags` | API 16 (was 15). Fixes `/kb test` erroring on a removed `OnLootedMoney` function. |
+| Healie | `Healie` | API 16 (was 11). No code changes needed. |
 
 Each addon is first committed as downloaded, so `git log -p <folder>` shows exactly what was changed.
