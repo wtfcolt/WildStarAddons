@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="PratLite" Version="3.0" Author="Sexnonstop/Alb" APIVersion="12" Description="Modification ChatLog">
+<Addon Name="PratLite" Version="3.0" Author="Sexnonstop/Alb" APIVersion="16" Description="Modification ChatLog">
     <Script Name="PratLite.lua"/>
     <Form Name="PratLite.xml"/>
     <Script Name="libs\CassPkg.lua"/>
