@@ -379,14 +379,14 @@ function Ayth_Quest:OnDelayedStart()
 	self:OnTimer()
 
 	local nPath = PlayerPathLib.GetPlayerPathType()
-	if nPath == 0 then
+	if nPath == PlayerPathLib.PlayerPathType_Soldier then
 		self.pathName = "Soldier"
-	elseif nPath == 1 then
+	elseif nPath == PlayerPathLib.PlayerPathType_Settler then
 		self.pathName = "Settler"
-	elseif nPath == 2 then
+	elseif nPath == PlayerPathLib.PlayerPathType_Scientist then
 		self.pathName = "Scientist"
-	elseif nPath == 3 then
-		self.pathName = "Explorer" 
+	elseif nPath == PlayerPathLib.PlayerPathType_Explorer then
+		self.pathName = "Explorer"
 	end
 	
 	self:UpdateLineColors()
@@ -653,6 +653,22 @@ function Ayth_Quest:UpdateQuestCurrent(quest)
 end
 
 
+
+-- API 16 reward info carries eType (Unit.CodeEnumRewardInfoType) instead of strType
+local ktRewardTypeNames = nil
+function Ayth_Quest.RewardTypeName(tInfo)
+	if tInfo.eType ~= nil then
+		if not ktRewardTypeNames then
+			ktRewardTypeNames = {}
+			for strName, eValue in pairs(Unit.CodeEnumRewardInfoType) do
+				ktRewardTypeNames[eValue] = strName
+			end
+		end
+		return ktRewardTypeNames[tInfo.eType]
+	end
+	return tInfo.strType
+end
+
 function Ayth_Quest:CheckTracking(unit)
 	
 	if not self.player then return end
@@ -665,7 +681,7 @@ function Ayth_Quest:CheckTracking(unit)
 	if tRewardInfo and type(tRewardInfo) == "table" then
 		local count = #tRewardInfo
 		for idx = 1, count do
-			local type = tRewardInfo[idx].strType
+			local type = Ayth_Quest.RewardTypeName(tRewardInfo[idx])
 			if type == "Quest" then
 				shouldTrack = "objective"
 				reward = true
@@ -675,14 +691,15 @@ function Ayth_Quest:CheckTracking(unit)
 				end
 			elseif type == "PublicEvent" then
 				if tRewardInfo[idx].peoObjective then
-					if tRewardInfo[idx].peoObjective:GetEvent():GetName() ~= nil then
+					local peEvent = tRewardInfo[idx].peoObjective:GetEvent()
+					if peEvent and peEvent:GetName() ~= nil then
 						shouldTrack = "objective"
 						reward = true
 					end
 				end
 			elseif self.tUserSettings.countChallenge and type == "Challenge" then
 				for index, clgCurr in pairs(ChallengesLib.GetActiveChallengeList()) do
-					if tRewardInfo[idx].idChallenge == clgCurr:GetId() and clgCurr:IsActivated() and not clgCurr:IsInCooldown() and not clgCurr:ShouldCollectReward() then
+					if tRewardInfo[idx].idChallenge == clgCurr:GetId() and clgCurr:IsActivated() and not clgCurr:IsInCooldown() then
 						shouldTrack = "objective"
 						break
 					end
