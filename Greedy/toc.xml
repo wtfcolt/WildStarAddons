@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="Kaleitron" APIVersion="9" Name="Greedy" Description="Automatically select greed on various things.">
+<Addon Author="Kaleitron" APIVersion="16" Name="Greedy" Description="Automatically select greed on various things.">
     <Script Name="Greedy.lua"/>
     <Form Name="Greedy.xml"/>
 </Addon>

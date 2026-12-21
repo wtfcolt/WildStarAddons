@@ -39,6 +39,7 @@ function Greedy:new(o)
 	
 	o.restored = false
 	o.needFlag = false
+	o.tRolled = {}
 	
     return o
 end
@@ -118,15 +119,17 @@ function Greedy:OnDocLoaded()
 		self.tUI.QualityToBtn[Item.CodeEnumItemQuality.Legendary] = 5
 		self.tUI.QualityToBtn[Item.CodeEnumItemQuality.Artifact] = 6
 		
-		self.tUI.ItemTypeToSigilEnum = {}
-		self.tUI.ItemTypeToSigilEnum[339] = Item.CodeEnumSigilType.Water
-		self.tUI.ItemTypeToSigilEnum[340] = Item.CodeEnumSigilType.Life
-		self.tUI.ItemTypeToSigilEnum[341] = Item.CodeEnumSigilType.Earth
-		self.tUI.ItemTypeToSigilEnum[342] = Item.CodeEnumSigilType.Fusion
-		self.tUI.ItemTypeToSigilEnum[343] = Item.CodeEnumSigilType.Fire
-		self.tUI.ItemTypeToSigilEnum[344] = Item.CodeEnumSigilType.Logic
-		self.tUI.ItemTypeToSigilEnum[345] = Item.CodeEnumSigilType.Air
-		
+		-- API 16: sigils became runes, identified by item category instead of item type
+		local eCat = Item.CodeEnumItem2Category
+		self.tUI.CategoryToRuneType = {}
+		self.tUI.CategoryToRuneType[eCat.WaterRune] = Item.CodeEnumRuneType.Water
+		self.tUI.CategoryToRuneType[eCat.LifeRune] = Item.CodeEnumRuneType.Life
+		self.tUI.CategoryToRuneType[eCat.EarthRune] = Item.CodeEnumRuneType.Earth
+		self.tUI.CategoryToRuneType[eCat.FusionRune] = Item.CodeEnumRuneType.Fusion
+		self.tUI.CategoryToRuneType[eCat.FireRune] = Item.CodeEnumRuneType.Fire
+		self.tUI.CategoryToRuneType[eCat.LogicRune] = Item.CodeEnumRuneType.Logic
+		self.tUI.CategoryToRuneType[eCat.AirRune] = Item.CodeEnumRuneType.Air
+
 		
 		-- Do additional Addon initialization here
 		self.crbAddon = Apollo.GetAddon("NeedVsGreed")
@@ -150,29 +153,34 @@ function Greedy:OnGroupLoot()
 	
 	--get list of loot
 	local tLoot = GameLib.GetLootRolls()
-	
+	if not tLoot then return end
+
 	--greed on everything that fits the criteria
 	for idx, tCurrentElement in ipairs(tLoot) do
 		self.needFlag = false
-		
-		if self:IsGreedyOn(tCurrentElement) then
-			local nLootID = tCurrentElement.nLootId
+		local nLootID = tCurrentElement.nLootId
+
+		if not self.tRolled[nLootID] and tCurrentElement.itemDrop and self:IsGreedyOn(tCurrentElement) then
+			self.tRolled[nLootID] = true
 			if self.needFlag == 3 then
 				GameLib.PassOnLoot(nLootID)
 			else
 				GameLib.RollOnLoot(nLootID, self.needFlag)
 			end
-			
 
-			
-			--possibly inform crbAddon
-			local crbWindow = self.crbAddon.wndMain
-			if not crbWindow then return end
-			if crbWindow:GetData() == nLootID then
+			--possibly inform crbAddon (it may be replaced by another loot addon)
+			local crbWindow = self.crbAddon and self.crbAddon.wndMain
+			if crbWindow and crbWindow:IsValid() and crbWindow:GetData() == nLootID then
 				crbWindow:Close()
 			end
 		end
-		
+	end
+
+	--forget loot ids that are no longer up for rolls
+	local tActive = {}
+	for idx, tCurrentElement in ipairs(tLoot) do tActive[tCurrentElement.nLootId] = true end
+	for nLootID in pairs(self.tRolled) do
+		if not tActive[nLootID] then self.tRolled[nLootID] = nil end
 	end
 end
 
@@ -187,19 +195,19 @@ function Greedy:IsGreedyOn(tLoot)
 		if self.nGreedEquipment == eGreedy.need then
 			return (not GameLib.IsNeedRollAllowed(tLoot.nLootId))
 		elseif self.nGreedEquipment == eGreedy.greed then
-			return not (self.eGreedQuality > tItem:GetItemQuality())
+			return tItem:GetItemQuality() <= self.eGreedQuality --"selected and lower quality"
 		end
+		return false --equipment rolling disabled: leave it to the player
 	end
-	
+
 	--runes
-	if self.nGreedRunes < eGreedy.disabled then
-		if tItem:GetItemType() <= 345 and tItem:GetItemType() >= 339  then
-			if self.nGreedRunes == eGreedy.need then
-				self.needFlag = true
-			end
-			
-			return self.btRuneTypes[self.tUI.ItemTypeToSigilEnum[tItem:GetItemType()]]
+	local eRuneType = self.tUI.CategoryToRuneType[tItem:GetItemCategory()]
+	if eRuneType and self.nGreedRunes < eGreedy.disabled then
+		if self.nGreedRunes == eGreedy.need then
+			self.needFlag = true
 		end
+
+		return self.btRuneTypes[eRuneType] and true or false
 	end
 	
 	--misc
@@ -224,13 +232,13 @@ function Greedy:DefaultSettings()
 	self.nGreedRunes = eGreedy.greed
 
 	self.btRuneTypes = {}
-	self.btRuneTypes[Item.CodeEnumSigilType.Air] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Earth] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Fire] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Water] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Fusion] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Life] = false
-	self.btRuneTypes[Item.CodeEnumSigilType.Logic] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Air] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Earth] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Fire] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Water] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Fusion] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Life] = false
+	self.btRuneTypes[Item.CodeEnumRuneType.Logic] = false
 	
 	self.bEquipPass = false
 	
@@ -243,21 +251,36 @@ end
 function Greedy:OnSave(eType)
 	if eType ~= GameLib.CodeEnumAddonSaveLevel.Character then return end
 
+	if not self.restored then
+		self:DefaultSettings()
+	end
+
 	local tSave = {}
 	for idx,property in ipairs(tGreedySettings) do tSave[property] = self[property] end
-	
+	tSave.nSaveVersion = 2 --rune types keyed by Item.CodeEnumRuneType
+
 	return tSave
 end
 
 
 -- Restore Saved User Settings
 function Greedy:OnRestore(eType, t)
-	if eType ~= GameLib.CodeEnumAddonSaveLevel.Character then return end
-	
+	if eType ~= GameLib.CodeEnumAddonSaveLevel.Character or type(t) ~= "table" then return end
+
+	--start from defaults so anything missing from the save still has a value
+	self:DefaultSettings()
 	for idx,property in ipairs(tGreedySettings) do
 		if t[property] ~= nil then self[property] = t[property] end
 	end
-	
+
+	--saves from the old client keyed rune types by the removed sigil enum
+	if t.nSaveVersion ~= 2 or type(self.btRuneTypes) ~= "table" then
+		self:DefaultSettings()
+		for idx,property in ipairs(tGreedySettings) do
+			if property ~= "btRuneTypes" and t[property] ~= nil then self[property] = t[property] end
+		end
+	end
+
 	self.restored = true
 end
 
@@ -273,13 +296,13 @@ function Greedy:OnApply()
 	self.nGreedMisc = self.tUI.wndMisc:GetRadioSel("Misc_ButtonGroup")
 	self.nGreedRunes = self.tUI.wndRunes:GetRadioSel("Rune_ButtonGroup")
 	
-	self.btRuneTypes[Item.CodeEnumSigilType.Air] = self.tUI.btnAir:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Earth] = self.tUI.btnEarth:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Fire] = self.tUI.btnFire:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Fusion] = self.tUI.btnFusion:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Life] = self.tUI.btnLife:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Logic] = self.tUI.btnLogic:IsChecked()
-	self.btRuneTypes[Item.CodeEnumSigilType.Water] = self.tUI.btnWater:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Air] = self.tUI.btnAir:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Earth] = self.tUI.btnEarth:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Fire] = self.tUI.btnFire:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Fusion] = self.tUI.btnFusion:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Life] = self.tUI.btnLife:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Logic] = self.tUI.btnLogic:IsChecked()
+	self.btRuneTypes[Item.CodeEnumRuneType.Water] = self.tUI.btnWater:IsChecked()
 	
 	self.eGreedQuality = self.tUI.BtnToQuality[self.tUI.wndRarity:GetRadioSel("Rarity_RadioGroup")]
 	self.bEquipPass = self.tUI.btnEquipPass:IsChecked()
@@ -329,13 +352,13 @@ function Greedy:OnGreedyOn()
 	--rune settings
 	self.tUI.wndRunes:SetRadioSel("Rune_ButtonGroup", self.nGreedRunes)
 	
-	self.tUI.btnAir:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Air])
-	self.tUI.btnEarth:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Earth])
-	self.tUI.btnFire:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Fire])
-	self.tUI.btnFusion:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Fusion])
-	self.tUI.btnLife:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Life])
-	self.tUI.btnLogic:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Logic])
-	self.tUI.btnWater:SetCheck(self.btRuneTypes[Item.CodeEnumSigilType.Water])
+	self.tUI.btnAir:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Air])
+	self.tUI.btnEarth:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Earth])
+	self.tUI.btnFire:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Fire])
+	self.tUI.btnFusion:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Fusion])
+	self.tUI.btnLife:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Life])
+	self.tUI.btnLogic:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Logic])
+	self.tUI.btnWater:SetCheck(self.btRuneTypes[Item.CodeEnumRuneType.Water])
 	
 	self.tUI.btnEquipPass:SetCheck(self.bEquipPass)
 	
