@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="wtfcolt" APIVersion="16" Name="ChallengeIgnore" Description="Ignore challenges: abandons them when they start and hides their tracker, popups, sounds and map icons." Version="1.0">
+<Addon Author="wtfcolt" APIVersion="16" Name="ChallengeIgnore" Description="Ignore challenges: abandons them when they start and hides their tracker, popups, sounds and map icons." Version="1.0.1">
     <Script Name="ChallengeIgnore.lua"/>
     <Form Name="ChallengeIgnore.xml"/>
 </Addon>

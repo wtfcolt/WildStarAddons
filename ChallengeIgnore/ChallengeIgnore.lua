@@ -288,8 +288,11 @@ function ChallengeIgnore:Open()
 	if not self.wndMain or not self.wndMain:IsValid() then
 		self.wndMain = Apollo.LoadForm(self.xmlDoc, "ChallengeIgnoreForm", nil, self)
 		self.wndMain:FindChild("SearchBox"):SetPrompt("Search challenges by name or zone")
-		if self.tSettings.tLoc then
-			self.wndMain:MoveToLocation(WindowLocation.new(self.tSettings.tLoc))
+		-- Restore only the position, so a layout change never brings back an old size.
+		local tPos = self.tSettings.tPos
+		if type(tPos) == "table" and tPos.nLeft and tPos.nTop then
+			local nL, nT, nR, nB = self.wndMain:GetAnchorOffsets()
+			self.wndMain:SetAnchorOffsets(tPos.nLeft, tPos.nTop, tPos.nLeft + nR - nL, tPos.nTop + nB - nT)
 		end
 	end
 	self.wndMain:FindChild("AbandonBtn"):SetCheck(self.tSettings.bAbandon)
@@ -395,7 +398,8 @@ end
 
 function ChallengeIgnore:OnWindowClosed()
 	if self.wndMain and self.wndMain:IsValid() then
-		self.tSettings.tLoc = self.wndMain:GetLocation():ToTable()
+		local nL, nT = self.wndMain:GetAnchorOffsets()
+		self.tSettings.tPos = { nLeft = nL, nTop = nT }
 	end
 end
 
@@ -418,6 +422,7 @@ function ChallengeIgnore:OnRestore(eType, tData)
 	end
 	if type(tData.tSettings) == "table" then
 		for k, v in pairs(tData.tSettings) do self.tSettings[k] = v end
+		self.tSettings.tLoc = nil -- 1.0 saved the whole rect, which held the old, too-small size
 	end
 end
 
