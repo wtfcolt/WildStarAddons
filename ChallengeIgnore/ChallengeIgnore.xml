@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<Forms>
+    <Form Class="Window" Name="ChallengeIgnoreForm" LAnchorPoint="0.5" LAnchorOffset="-230" TAnchorPoint="0.5" TAnchorOffset="-310" RAnchorPoint="0.5" RAnchorOffset="230" BAnchorPoint="0.5" BAnchorOffset="310" Border="1" Template="Holo_Small" Picture="0" Visible="0" BGColor="white" TextColor="white" SwallowMouseClicks="1" Overlapped="1" UseTemplateBG="1" Moveable="1" Escapable="1" TooltipColor="" Tooltip="">
+        <Event Name="WindowClosed" Function="OnWindowClosed"/>
+        <Control Class="Window" Name="Title" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="0" TAnchorOffset="16" RAnchorPoint="1" RAnchorOffset="-60" BAnchorPoint="0" BAnchorOffset="44" RelativeToClient="1" Font="CRB_HeaderSmall" Text="Challenge Ignore" Template="Default" BGColor="white" TextColor="UI_WindowTitleYellow" TooltipColor="" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Button" Base="BK3:btnHolo_Close" Font="Thick" ButtonType="PushButton" RadioGroup="" LAnchorPoint="1" LAnchorOffset="-52" TAnchorPoint="0" TAnchorOffset="10" RAnchorPoint="1" RAnchorOffset="-12" BAnchorPoint="0" BAnchorOffset="50" DT_VCENTER="1" DT_CENTER="1" Name="CloseBtn" BGColor="white" TextColor="white" NormalTextColor="white" PressedTextColor="white" FlybyTextColor="white" PressedFlybyTextColor="white" DisabledTextColor="white" Text="" TooltipColor="">
+            <Event Name="ButtonSignal" Function="OnCloseBtn"/>
+        </Control>
+
+        <Control Class="EditBox" Name="SearchBox" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="0" TAnchorOffset="52" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="0" BAnchorOffset="82" RelativeToClient="1" Font="CRB_InterfaceMedium" Text="" Template="Holo_InputBox" TooltipType="OnCursor" BGColor="white" TextColor="UI_TextHoloBody" TooltipColor="" Tooltip="Search every challenge you have unlocked by name or zone." TextId="" DT_VCENTER="1" MaxTextLength="60" PromptColor="Disabled" PromptFont="CRB_InterfaceMedium">
+            <Event Name="EditBoxChanged" Function="OnSearchChanged"/>
+        </Control>
+
+        <Control Class="Window" Name="FoundLabel" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="0" TAnchorOffset="88" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="0" BAnchorOffset="108" RelativeToClient="1" Font="CRB_InterfaceMedium_B" Text="Started this session" Template="Default" BGColor="white" TextColor="UI_TextHoloTitle" TooltipColor="" IgnoreMouse="1"/>
+        <Control Class="Window" Name="FoundList" LAnchorPoint="0" LAnchorOffset="14" TAnchorPoint="0" TAnchorOffset="110" RAnchorPoint="1" RAnchorOffset="-14" BAnchorPoint="0" BAnchorOffset="290" RelativeToClient="1" Font="Default" Text="" Template="Holo_ScrollList" VScroll="1" AutoHideScroll="1" BGColor="white" TextColor="white" TooltipColor="" UseTemplateBG="1" Picture="1" Border="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="FoundEmpty" LAnchorPoint="0" LAnchorOffset="30" TAnchorPoint="0" TAnchorOffset="120" RAnchorPoint="1" RAnchorOffset="-30" BAnchorPoint="0" BAnchorOffset="180" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="Nothing here yet. Challenges that start show up here, or search above." Template="Default" BGColor="white" TextColor="UI_TextHoloBody" TooltipColor="" DT_WORDBREAK="1" DT_CENTER="1" IgnoreMouse="1"/>
+
+        <Control Class="Window" Name="IgnoredLabel" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="0" TAnchorOffset="298" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="0" BAnchorOffset="318" RelativeToClient="1" Font="CRB_InterfaceMedium_B" Text="Ignored" Template="Default" BGColor="white" TextColor="UI_TextHoloTitle" TooltipColor="" IgnoreMouse="1"/>
+        <Control Class="Window" Name="IgnoredList" LAnchorPoint="0" LAnchorOffset="14" TAnchorPoint="0" TAnchorOffset="320" RAnchorPoint="1" RAnchorOffset="-14" BAnchorPoint="1" BAnchorOffset="-110" RelativeToClient="1" Font="Default" Text="" Template="Holo_ScrollList" VScroll="1" AutoHideScroll="1" BGColor="white" TextColor="white" TooltipColor="" UseTemplateBG="1" Picture="1" Border="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="IgnoredEmpty" LAnchorPoint="0" LAnchorOffset="30" TAnchorPoint="0" TAnchorOffset="330" RAnchorPoint="1" RAnchorOffset="-30" BAnchorPoint="0" BAnchorOffset="390" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="No challenges are ignored." Template="Default" BGColor="white" TextColor="UI_TextHoloBody" TooltipColor="" DT_WORDBREAK="1" DT_CENTER="1" IgnoreMouse="1"/>
+
+        <Control Class="Button" Name="AbandonBtn" ButtonType="Check" Base="BK3:btnHolo_Check" Font="CRB_InterfaceMedium" DT_CENTER="0" DT_VCENTER="1" DrawAsCheckbox="1" BGColor="white" TextColor="UI_TextHoloBodyHighlight" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="1" TAnchorOffset="-102" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="1" BAnchorOffset="-76" Text="Abandon ignored challenges when they start" NormalTextColor="white" PressedTextColor="white" FlybyTextColor="white" PressedFlybyTextColor="white" DisabledTextColor="white" TooltipColor="">
+            <Event Name="ButtonCheck" Function="OnOptionToggle"/>
+            <Event Name="ButtonUncheck" Function="OnOptionToggle"/>
+        </Control>
+        <Control Class="Button" Name="HideBtn" ButtonType="Check" Base="BK3:btnHolo_Check" Font="CRB_InterfaceMedium" DT_CENTER="0" DT_VCENTER="1" DrawAsCheckbox="1" BGColor="white" TextColor="UI_TextHoloBodyHighlight" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="1" TAnchorOffset="-74" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="1" BAnchorOffset="-48" Text="Hide their tracker, popups, sounds and map icons" NormalTextColor="white" PressedTextColor="white" FlybyTextColor="white" PressedFlybyTextColor="white" DisabledTextColor="white" TooltipColor="">
+            <Event Name="ButtonCheck" Function="OnOptionToggle"/>
+            <Event Name="ButtonUncheck" Function="OnOptionToggle"/>
+        </Control>
+        <Control Class="Button" Name="NotifyBtn" ButtonType="Check" Base="BK3:btnHolo_Check" Font="CRB_InterfaceMedium" DT_CENTER="0" DT_VCENTER="1" DrawAsCheckbox="1" BGColor="white" TextColor="UI_TextHoloBodyHighlight" LAnchorPoint="0" LAnchorOffset="20" TAnchorPoint="1" TAnchorOffset="-46" RAnchorPoint="1" RAnchorOffset="-20" BAnchorPoint="1" BAnchorOffset="-20" Text="Say in chat when one is abandoned (once a minute)" NormalTextColor="white" PressedTextColor="white" FlybyTextColor="white" PressedFlybyTextColor="white" DisabledTextColor="white" TooltipColor="">
+            <Event Name="ButtonCheck" Function="OnOptionToggle"/>
+            <Event Name="ButtonUncheck" Function="OnOptionToggle"/>
+        </Control>
+    </Form>
+
+    <Form Class="Window" Name="ChallengeRow" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="44" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white" TooltipColor="" Overlapped="1" IgnoreMouse="1">
+        <Control Class="Window" Name="Name" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="3" RAnchorPoint="1" RAnchorOffset="-100" BAnchorPoint="0" BAnchorOffset="23" RelativeToClient="1" Font="CRB_InterfaceMedium" Text="" Template="Default" BGColor="white" TextColor="UI_TextHoloBodyHighlight" TooltipColor="" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="Zone" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="22" RAnchorPoint="1" RAnchorOffset="-100" BAnchorPoint="0" BAnchorOffset="40" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" BGColor="white" TextColor="UI_TextHoloBody" TooltipColor="" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Button" Name="RowBtn" Base="BK3:btnHolo_Blue_Small" Font="CRB_Button" LAnchorPoint="1" LAnchorOffset="-96" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="1" RAnchorOffset="-6" BAnchorPoint="0" BAnchorOffset="42" DT_VCENTER="1" DT_CENTER="1" BGColor="white" TextColor="white" Text="Ignore" NormalTextColor="UI_BtnTextBlueNormal" PressedTextColor="UI_BtnTextBluePressed" FlybyTextColor="UI_BtnTextBlueFlyby" PressedFlybyTextColor="UI_BtnTextBluePressedFlyby" DisabledTextColor="UI_BtnTextBlueDisabled" TooltipColor="">
+            <Event Name="ButtonSignal" Function="OnRowBtn"/>
+        </Control>
+    </Form>
+</Forms>
