@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="Gen. Fussypants" APIVersion="9" Name="TaxiMute" Description="Mute the taxi driver">
+<Addon Author="Gen. Fussypants" APIVersion="16" Name="TaxiMute" Description="Mute the taxi driver">
     <Script Name="TaxiMute.lua"/>
 </Addon>
