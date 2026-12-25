@@ -20,23 +20,26 @@ local ArmorSwap = {}
 -- Constants
 -----------------------------------------------------------------------------------------------
 
-local tEquippedNames = 
+-- Equipment slots to save, as returned by Item:GetSlot(). These are the same in
+-- every language, unlike the slot names. Slot 6 (gathering tool) and bags are left out.
+local tEquippedSlots =
 {
-	"Augment",
-	"Chest",
-	"Feet",
-	"Gadget",
-	"Legs",
-	"Shields",
-	"Shoulder",
-	"Hands",
-	"Head",
-	"Implant",
-	"WeaponPrimary",
-	"Primary Weapon",
-	"Weapon Attachment",
-	"Support System"
+	0,  -- Chest
+	1,  -- Legs
+	2,  -- Head
+	3,  -- Shoulder
+	4,  -- Feet
+	5,  -- Hands
+	7,  -- Weapon attachment
+	8,  -- Support system
+	9,  -- Key / augment
+	10, -- Implant
+	11, -- Gadget
+	15, -- Shields
+	16, -- Primary weapon
 }
+
+local nBagBoxes = 6
 
 -----------------------------------------------------------------------------------------------
 -- Initialization
@@ -50,6 +53,12 @@ function ArmorSwap:new(o)
 	self.tArmorSet2 = {}
 	self.tArmorSet3 = {}
 	self.tArmorSet4 = {}
+	
+	-- OnRestore isn't called on a character with nothing saved yet
+	self.sButton1 = "Armor 1"
+	self.sButton2 = "Armor 2"
+	self.sButton3 = "Armor 3"
+	self.sButton4 = "Armor 4"
 	
     return o
 end
@@ -98,19 +107,32 @@ function ArmorSwap:OnDocumentReady()
 end
 
 function ArmorSwap:OnConfigure()
+	if not self.wndMain then return end
 	self.wndMain:Show(true)
 	self:ShowConfigure()
 end
 
 function ArmorSwap:OnEquipped()
 	if self.IsShowing then
-		self:LoadArmorSet(self.ArmorSet)
+		-- The bags may not have changed yet, so check again a moment later
+		self:LoadArmorSet()
+		self.timerRefresh = ApolloTimer.Create(0.3, false, "OnRefresh", self)
+	end
+end
+
+function ArmorSwap:OnRefresh()
+	if self.IsShowing then
+		self:LoadArmorSet()
 	end
 end
 
 function ArmorSwap:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Character then
 		return
+	end
+	
+	if not self.wndMain then
+		return self.tRestored
 	end
 	
 	local iLeft, iTop = self.wndMain:GetAnchorOffsets()
@@ -134,6 +156,7 @@ function ArmorSwap:OnRestore(eLevel, tData)
 		return
 	end
 	
+	self.tRestored = tData
 	self.tArmorSet1 = tData.tArmorSet1 or {}
 	self.tArmorSet2 = tData.tArmorSet2 or {}
 	self.tArmorSet3 = tData.tArmorSet3 or {}
@@ -151,7 +174,7 @@ end
 -----------------------------------------------------------------------------------------------
 
 function ArmorSwap:ShowConfigure()
-	self.wndBag:Show(false)
+	self:HideBag()
 	self:ToggleConfigure(true)	
 end
 
@@ -202,21 +225,31 @@ function ArmorSwap:IsIn(a, b)
 	return false 
 end
 
-function ArmorSwap:SaveArmorSet(iSetNumber)
+function ArmorSwap:HideBag()
+	self.IsShowing = false
+	self.wndBag:Show(false)
+end
+
+-- Returns the item ids you are wearing, by slot
+function ArmorSwap:GetCurrentSet()
 	local unitPlayer = GameLib.GetPlayerUnit()
 	local tSet = {}
 	
 	if unitPlayer ~= nil then
 		local tItems = unitPlayer:GetEquippedItems()
 
-		for idx, itemCurr in ipairs(tItems) do
-			if self:IsIn(itemCurr:GetSlotName(), tEquippedNames) then
-				tSet[itemCurr:GetSlotName()] = itemCurr:GetName()
-			elseif self:IsIn(itemCurr:GetItemTypeName(), tEquippedNames) then
-				tSet[itemCurr:GetItemTypeName()] = itemCurr:GetName()
+		for idx, itemCurr in ipairs(tItems or {}) do
+			if self:IsIn(itemCurr:GetSlot(), tEquippedSlots) then
+				tSet[itemCurr:GetSlot()] = itemCurr:GetItemId()
 			end
 		end
 	end
+
+	return tSet
+end
+
+function ArmorSwap:SaveArmorSet(iSetNumber)
+	local tSet = self:GetCurrentSet()
 
 	if iSetNumber == 1 then
 		self.tArmorSet1 = tSet
@@ -227,27 +260,12 @@ function ArmorSwap:SaveArmorSet(iSetNumber)
 	elseif iSetNumber == 4 then
 		self.tArmorSet4 = tSet
 	end
-
-	unitPlayer = nil
 end
 
 function ArmorSwap:LoadArmorSet()
 	local tLoading
-	local tCurrent = {}
+	local tCurrent = self:GetCurrentSet()
 	local tSwap = {}
-	local unitPlayer = GameLib.GetPlayerUnit()
-
-	if unitPlayer ~= nil then
-		local tItems = unitPlayer:GetEquippedItems()
-
-		for idx, itemCurr in ipairs(tItems) do
-			if self:IsIn(itemCurr:GetSlotName(), tEquippedNames) then
-				tCurrent[itemCurr:GetSlotName()] = itemCurr:GetName()
-			elseif self:IsIn(itemCurr:GetItemTypeName(), tEquippedNames) then
-				tCurrent[itemCurr:GetItemTypeName()] = itemCurr:GetName()
-			end
-		end
-	end
 	
 	if self.ArmorSet == 1 then
 		tLoading = self.tArmorSet1
@@ -260,7 +278,7 @@ function ArmorSwap:LoadArmorSet()
 	end
 
 	if tLoading ~= nil then
-		for i, v in ipairs(tEquippedNames) do
+		for i, v in ipairs(tEquippedSlots) do
 			if tLoading[v] ~= tCurrent[v] and tLoading[v] then
 				table.insert(tSwap, tLoading[v])
 			end
@@ -271,106 +289,47 @@ function ArmorSwap:LoadArmorSet()
 		self.IsShowing = true
 		self:ShowBag(tSwap)
 	else
-		self.IsShowing = false
-		self.wndBag:Show(false)
+		self:HideBag()
 	end
 	
 	self:ToggleConfigure(false)
 end
 
 function ArmorSwap:ShowBag(tSwap)
-	local nLeft, nTop = self.wndMain:GetAnchorOffsets()
 	local unitPlayer = GameLib.GetPlayerUnit()
+	local nItemsToShow = 0
 	
-	-- -----------------------------------
-	--TODO: Once API works change this...
-	self.HasAddedPixies = false
-	self.TotalBagItems = #unitPlayer:GetInventoryItems()
-	self.ItemsFound = {}
+	if unitPlayer ~= nil then
+		for idx, tItem in ipairs(unitPlayer:GetInventoryItems() or {}) do
+			if self:IsIn(tItem.itemInBag:GetItemId(), tSwap) then
+				nItemsToShow = nItemsToShow + 1
+			end
+		end
+	end
 	
-	self.wndBag:FindChild("btnHide1"):Show(false)
-	self.wndBag:FindChild("btnHide2"):Show(false)
-	self.wndBag:FindChild("btnHide3"):Show(false)
-	self.wndBag:FindChild("btnHide4"):Show(false)
-	self.wndBag:FindChild("btnHide5"):Show(false)
-	self.wndBag:FindChild("btnHide6"):Show(false)
-	-- -----------------------------------
+	-- Matching items sort to the front; cover the boxes after them
+	for i = 1, nBagBoxes do
+		self.wndBag:FindChild("btnHide" .. i):Show(nItemsToShow < i)
+	end
 	
 	self.wndBag:SetSort(true)
 	self.wndBag:SetItemSortComparer(function(...) return self:ItemSort(tSwap, ...) end)
 	self.wndBag:Show(true)
-
 end
 
-function ArmorSwap:ItemSort (itemNames, itemLeft, itemRight)
-	local strLeftName 
-	local strRightName
-
-	if itemLeft then 
-		strLeftName = itemLeft:GetName()
-		
-		if not self:IsIn(strLeftName, self.ItemsFound) then
-			table.insert(self.ItemsFound, strLeftName)
-		end
-	end
-
-	if itemRight then
-		strRightName = itemRight:GetName()
-
-		if not self:IsIn(strLeftName, self.ItemsFound) then
-			table.insert(self.ItemsFound, strRightName)
-		end
-	end
-	
-	if true then -- not self.HasAddedPixies and #self.ItemsFound == self.TotalBagItems then
-		local itemsToShow = 0
-		self.HasAddedPixies = true
-		
-		if #self.ItemsFound > 0 then
-			for i = 1, #self.ItemsFound do
-				if self:IsIn(self.ItemsFound[i], itemNames) then
-					itemsToShow = itemsToShow + 1
-				end
-			end
-		end
-		
-		self.wndBag:FindChild("btnHide1"):Show(itemsToShow <= 0)
-		self.wndBag:FindChild("btnHide2"):Show(itemsToShow <= 1)
-		self.wndBag:FindChild("btnHide3"):Show(itemsToShow <= 2)
-		self.wndBag:FindChild("btnHide4"):Show(itemsToShow <= 3)
-		self.wndBag:FindChild("btnHide5"):Show(itemsToShow <= 4)
-		self.wndBag:FindChild("btnHide6"):Show(itemsToShow <= 5)
-	end
-	
+function ArmorSwap:ItemSort(tSwap, itemLeft, itemRight)
 	if itemLeft == itemRight then
 		return 0
 	end
 
-	if itemLeft and itemRight == nil then
-		if self:IsIn(strLeftName, itemNames) then
-			return -1
-		else
-			return 1
-		end
-	end
-	
-	if itemLeft == nil and itemRight then
-		if self:IsIn(strRightName, itemNames) then
-			return 1
-		else
-			return -1
-		end
-	end
+	-- 0: wanted, 1: any other item, 2: empty box
+	local nLeft = itemLeft and (self:IsIn(itemLeft:GetItemId(), tSwap) and 0 or 1) or 2
+	local nRight = itemRight and (self:IsIn(itemRight:GetItemId(), tSwap) and 0 or 1) or 2
 
-	if self:IsIn(strLeftName, itemNames) and ArmorSwap:IsIn(strRightName, itemNames) then
-		return 0
-	elseif self:IsIn(strLeftName, itemNames) then
-		return -1
-	elseif self:IsIn(strRightName, itemNames) then
-		return 1
-	else
+	if nLeft == nRight then
 		return 0
 	end
+	return nLeft < nRight and -1 or 1
 end
 
 -----------------------------------------------------------------------------------------------
@@ -416,13 +375,13 @@ function ArmorSwap:btnSave_Click( wndHandler, wndControl, eMouseButton )
 end
 
 function ArmorSwap:btnConfigure_Click( wndHandler, wndControl, eMouseButton)
-	self.wndBag:Show(false)
+	self:HideBag()
 	self:ToggleConfigure()
 end
 
 function ArmorSwap:btnClose_Click( wndHandler, wndControl, eMouseButton )
 	self.wndMain:Show(false)
-	self.wndBag:Show(false)
+	self:HideBag()
 end
 
 function ArmorSwap:TextBox_Changed( wndHandler, wndControl, strText)
