@@ -13,7 +13,16 @@ local AmpClassIcons = {}
 -----------------------------------------------------------------------------------------------
 -- Constants
 -----------------------------------------------------------------------------------------------
--- e.g. local kiExampleVariableMax = 999
+-- Item types from the client's Item2Type table. These are the same in every
+-- language, unlike the type names.
+local ktAmpSprites = {
+	[394] = "NewSprite:AMP_Class_Icon_Warrior",
+	[395] = "NewSprite:AMP_Class_Icon_Engineer",
+	[396] = "NewSprite:AMP_Class_Icon_Medic",
+	[397] = "NewSprite:AMP_Class_Icon_Stalker",
+	[398] = "NewSprite:AMP_Class_Icon_Esper",
+	[399] = "NewSprite:AMP_Class_Icon_Spellslinger",
+}
  
 -----------------------------------------------------------------------------------------------
 -- Initialization
@@ -32,7 +41,7 @@ function AmpClassIcons:Init()
 	local bHasConfigureFunction = false
 	local strConfigureButtonText = ""
 	local tDependencies = {
-		-- "UnitOrPackageName",
+		"GuildBank",
 	}
     Apollo.RegisterAddon(self, bHasConfigureFunction, strConfigureButtonText, tDependencies)
 end
@@ -49,13 +58,7 @@ function AmpClassIcons:OnLoad()
 	-- loads the custom created sprites for the addon
 	Apollo.LoadSprites("NewSprite.xml")
 	
-	--Get the data for the addon Guild Bank
-	local gbAddon = Apollo.GetAddon("GuildBank")
-	--Override the HelperDrawBankItem with my own function
-	gbAddon.HelperDrawBankItem = self.HelperDrawBankItem
-	
-
-	
+	self:HookGuildBank()
 end
 
 -----------------------------------------------------------------------------------------------
@@ -88,39 +91,25 @@ end
 -----------------------------------------------------------------------------------------------
 -- Define general functions here
 
---Replacement of GuildBank Function
-function AmpClassIcons:HelperDrawBankItem(itemDrawing, nTab, nInventorySlot)
-	if not self.wndBankItemSlot or not self.wndBankItemSlot[nInventorySlot] then
+--Let the Guild Bank draw each item itself, then swap the icon if it is a class AMP
+function AmpClassIcons:HookGuildBank()
+	local gbAddon = Apollo.GetAddon("GuildBank")
+	if not gbAddon or not gbAddon.HelperDrawBankItem then
 		return
 	end
 
-	
-	local wndBankSlot = self.wndBankItemSlot[nInventorySlot]
-	wndBankSlot:FindChild("BankItemIcon"):SetData(itemDrawing)
-	wndBankSlot:FindChild("BankItemIcon"):SetSprite(itemDrawing:GetIcon())
-	self:HelperBuildItemTooltip(wndBankSlot:FindChild("BankItemIcon"), itemDrawing)
-	
-	--Get the item type
-	local itemType = itemDrawing:GetItemTypeName()
-	
-	--Check if item type is a class AMP and if so replace the icon.
-	if itemType == "Warrior AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Warrior")
-	elseif itemType == "Spellslinger AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Spellslinger")
-	elseif itemType == "Stalker AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Stalker")
-	elseif itemType == "Medic AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Medic")
-	elseif itemType == "Engineer AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Engineer")
-	elseif itemType == "Esper AMP" then wndBankSlot:FindChild("BankItemIcon"):SetSprite("NewSprite:AMP_Class_Icon_Esper")
-	else
-	end
+	local fnDrawBankItem = gbAddon.HelperDrawBankItem
+	gbAddon.HelperDrawBankItem = function(tBank, itemDrawing, nTab, nInventorySlot, ...)
+		fnDrawBankItem(tBank, itemDrawing, nTab, nInventorySlot, ...)
 
-
-	local nStackCount = itemDrawing:GetStackCount()
-	if nStackCount ~= 1 then
-		wndBankSlot:FindChild("BankItemIcon"):SetText(nStackCount)
+		local strSprite = itemDrawing and ktAmpSprites[itemDrawing:GetItemType()]
+		local tSlots = tBank.tWndRefs and tBank.tWndRefs.tBankItemSlots
+		local wndBankSlot = tSlots and tSlots[nInventorySlot]
+		if strSprite and wndBankSlot then
+			wndBankSlot:FindChild("BankItemIcon"):SetSprite(strSprite)
+		end
 	end
 end
-
-
 
 -----------------------------------------------------------------------------------------------
 -- AmpClassIconsForm Functions

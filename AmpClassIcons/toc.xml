@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="PistolPerry" APIVersion="8" Name="AmpClassIcons" Description="A small addon that helps to determine what class an AMP is for by giving an indicator on the icon.">
+<Addon Author="PistolPerry" APIVersion="16" Name="AmpClassIcons" Description="A small addon that helps to determine what class an AMP is for by giving an indicator on the icon.">
     <Script Name="AmpClassIcons.lua"/>
     <Form Name="AmpClassIcons.xml"/>
 </Addon>
