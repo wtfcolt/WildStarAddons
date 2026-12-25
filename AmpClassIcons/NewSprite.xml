@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Sprites>
+    <Sprite Name="AMP_Class_Icon_Engineer" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Engineer.tga" x0="1" x1="1" x2="1" x3="1" x4="1" x5="38" y0="1" y1="1" y2="1" y3="1" y4="1" y5="40" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="AMP_Class_Icon_Esper" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Esper.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="39" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="AMP_Class_Icon_Medic" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Medic.tga" x0="0" x1="38" x2="38" x3="38" x4="38" x5="38" y0="0" y1="40" y2="40" y3="40" y4="40" y5="40" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="AMP_Class_Icon_Spellslinger" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Spellslinger.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="40" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="AMP_Class_Icon_Stalker" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Stalker.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="40" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="AMP_Class_Icon_Warrior" Cycle="1">
+        <Frame Texture="AmpClassIcons\Sprites\AMP_Class_Icon_Warrior.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="40" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+</Sprites>
