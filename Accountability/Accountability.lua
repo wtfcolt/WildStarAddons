@@ -11,11 +11,15 @@ require "Window"
 -----------------------------------------------------------------------------------------------
 local Accountability = {}
 
+--Messages are plain strings (the client no longer sends tables):
+--  "1|J"                              someone joined, please send your state
+--  "1|U|classId|id,ia,ready,cd;..."   my interrupts
+local ITProtocol = "1"
 local ITMsg = {
-	Join = 1,
-	Update = 2,
-	Left = 3
+	Join = "J",
+	Update = "U"
 }
+local ITChannelName = "Accountability"
 
 --Debugging
 local AccountabilityDebug = false
@@ -40,10 +44,10 @@ function Accountability:new(o)
 
 	o.group = {}            --Keep track of the group's interrupt
 	o.myInterrupts = {}     --Keep track of your own interrupts
-	o.partyLeader = nil     --Used for creating unique channels 
 	o.channel = nil         --Current group channel, nil if not in a group
 	o.inChannel = false     --Flag for tracking channel connection status
-	o.message = nil         --Most recent message recieved
+	o.lastSent = nil        --State we last told the group about
+	o.resendAt = nil        --When to retry an update the client throttled
 	o.classId = 0           --User's class ID
 	o.playername = ""       --User's in-game name
 	o.player = nil          --User's Player object
@@ -60,7 +64,7 @@ function Accountability:new(o)
 	o.anchors = {nil}
 	
 	--Every interrupt in the game, minus bruiser bot (because it sucks)
-	--TODO: Write special code for handling Grapple
+	--iaTiers is the interrupt armor destroyed at each tier, from the client's spell data
 	o.interruptDb = {  
 		-- Warrior
 		{
@@ -68,7 +72,7 @@ function Accountability:new(o)
 				name = "Grapple",
 				sprite = "Icon_SkillPhysical_UI_wr_whip",
 				iaTiers = {
-					1, 1, 1, 1, 2, 2, 2, 2, 2
+					1, 1, 1, 1, 1, 1, 1, 1, 1
 				}
 			},
 			
@@ -84,7 +88,7 @@ function Accountability:new(o)
 				name = "Kick",
 				sprite = "Icon_SkillPhysical_UI_wr_punt",
 				iaTiers = {
-					1, 1, 1, 1, 1, 1, 1, 1, 2
+					1, 1, 1, 1, 2, 2, 2, 2, 2
 				}
 			},
 		},
@@ -144,6 +148,14 @@ function Accountability:new(o)
 					1, 1, 1, 1, 2, 2, 2, 2, 2
 				}
 			},
+			
+			[26529] = {
+				name = "Magnetic Lockdown",
+				sprite = "ClientSprites:Icon_SkillMedic_magneticlockdown",
+				iaTiers = {
+					1, 1, 1, 1, 1, 1, 1, 1, 1
+				}
+			},
 		},
 		
 		-- Stalker
@@ -152,7 +164,7 @@ function Accountability:new(o)
 				name = "Stagger",
 				sprite = "Icon_SkillShadow_UI_stlkr_staggeringthrust",
 				iaTiers = {
-					1, 1, 1, 1, 1, 1, 1, 1, 1
+					1, 1, 1, 1, 2, 2, 2, 2, 2
 				}
 			},
 			
@@ -184,7 +196,7 @@ function Accountability:new(o)
 				name = "Arcane Shock",
 				sprite = "Icon_SkillSpellslinger_arcane_shock",
 				iaTiers = {
-					1, 1, 1, 1, 1, 1, 1, 1, 1
+					1, 1, 1, 1, 2, 2, 2, 2, 2
 				}
 			},
 		
@@ -200,7 +212,7 @@ function Accountability:new(o)
 				name = "Gate",
 				sprite = "Icon_SkillSpellslinger_gate",
 				iaTiers = {
-					1, 1, 1, 1, 2, 2, 2, 2, 2
+					1, 1, 1, 1, 1, 1, 1, 1, 1
 				}
 			},
 		}
@@ -234,19 +246,19 @@ function Accountability:OnDocLoaded()
 	self:InitWindow()
 
 	--Event Handlers/Timers/Slash Commands
-	Apollo.RegisterTimerHandler("HalfSecTimer", "OnHalfSecond", self)
-	Apollo.RegisterTimerHandler("CheckInChannelTimer", "OnCheckInChannel", self)
-
 	Apollo.RegisterEventHandler("WindowManagementReady", "OnWindowManagementReady", self)
 	Apollo.RegisterEventHandler("Group_Join", "OnGroupJoin", self)
 	Apollo.RegisterEventHandler("Group_Left", "OnGroupLeft", self)
 	Apollo.RegisterEventHandler("Group_Add", "OnGroupAdd", self)
 	Apollo.RegisterEventHandler("Group_Remove", "OnGroupRemove", self)
-	Apollo.RegisterEventHandler("Group_MemberPromoted", "OnGroupMemberPromoted", self)
 	Apollo.RegisterEventHandler("AbilityBookChange", "OnAbilityBookChange", self)
 	
 	Apollo.RegisterSlashCommand("acc", "OnAccountabilityOn", self)
 	debugprint("Event/Slash handlers registered.")
+
+	--Begin 'main loop'. It also starts the addon if WindowManagementReady fired
+	--before we loaded, or before the player unit existed.
+	self.halfSecTimer = ApolloTimer.Create(0.5, true, "OnHalfSecond", self)
 end
 
 -----------------------------------------------------------------------------------------------
@@ -254,11 +266,24 @@ end
 -----------------------------------------------------------------------------------------------
 function Accountability:OnWindowManagementReady()
 	debugprint("Window Management Ready...")
+	if self.wmr then return end
+
 	--Variables are set here to avoid nil index errors
 	self.player = GameLib.GetPlayerUnit()
+	if not self.player or not self.wndMain then return end
 	self.classId = self.player:GetClassId()
 	self.playername = self.player:GetName()
 
+	--This flag lets the rest of the addon know that WindowManagementReady has been called
+	--and resources in GroupLib/GameLib should be available, i.e. not nil
+	self.wmr = true
+
+	if self.savedSettings then
+		self.settings = self.savedSettings
+		self.savedSettings = nil
+		self:ApplySettings()
+	end
+	
 	self:UpdateMyInterrupts()
 	self:UpdateUI()
 	
@@ -268,21 +293,7 @@ function Accountability:OnWindowManagementReady()
 		self:OnGroupJoin()
 	end
 	
-	debugprint("Starting main loop.")
-	--Begin 'main loop'
-	Apollo.CreateTimer("HalfSecTimer", 0.5, true)
-
-	if self.savedSettings then
-		self.settings = self.savedSettings
-		self.savedSettings = nil
-		self:ApplySettings()
-	end
-	
 	self.wndMain:Invoke()
-	
-	--This flag lets the rest of the addon know that WindowManagementReady has been called
-	--and resources in GroupLib/GameLib should be available, i.e. not nil
-	self.wmr = true
 	debugprint("WMR Successful!")
 end
 
@@ -290,6 +301,11 @@ function Accountability:OnSave(eType)
 	if eType ~= GameLib.CodeEnumAddonSaveLevel.Character then
         return nil
     end
+
+	--Never got as far as applying the saved settings: keep them as they were
+	if self.savedSettings or not self.wndMain then
+		return self.savedSettings and {tSettings = self.savedSettings} or nil
+	end
 
 	self.settings.windowAnchors = {self.wndMain:GetAnchorOffsets()}
 
@@ -314,7 +330,8 @@ function Accountability:ApplySettings()
 	debugprint("Applying settings...")
 
 	--Move window
-	local anchors = self.settings.windowAnchors or {19, 550, 259, 714}
+	local anchors = self.settings.windowAnchors
+	if not anchors or not anchors[4] then anchors = {19, 550, 259, 714} end
 	local hfoffset = self.wndMain:FindChild("Header"):GetHeight() + self.wndMain:FindChild("Footer"):GetHeight()
 
 	--If we dont remove the event handler, the window will do all kinds of funny stuff
@@ -335,6 +352,8 @@ function Accountability:ApplySettings()
 end
 
 function Accountability:OnGroupJoin()
+	if not self.wmr then return end
+
 	--Create Entries for everyone in the group when we accept an invite
 	local count = GroupLib.GetMemberCount()
 	
@@ -342,41 +361,41 @@ function Accountability:OnGroupJoin()
 	for i = 1, count, 1 do
 		local player = GroupLib.GetGroupMember(i)
 		
-		debugprint("Adding " .. player.strCharacterName .. " to group.")
-		
-		if not self.group[player.strCharacterName] then
+		if player and not self.group[player.strCharacterName] then
+			debugprint("Adding " .. player.strCharacterName .. " to group.")
 			self.group[player.strCharacterName] = {}
 			self.group[player.strCharacterName].classId = player.eClassId
 			self.group[player.strCharacterName].spells = {}
 		end
-		--For creating unique channel names
-		if player.bIsLeader then
-			debugprint(player.strCharacterName .. " is leader.")
-			self.partyLeader = player.strCharacterName
-		end
 	end
 	
-	debugprint("Joining channel on " .. self.partyLeader .. "...")
-	--Attempt to join the group channel
-	self.channel = ICCommLib.JoinChannel("IT_" .. self.partyLeader, "OnITChannelMessage", self)
-	
-	--Start the channel timer (see CheckInChannelTimer() for an explanation)
-	Apollo.CreateTimer("CheckInChannelTimer", 1, true)
+	--Start the channel timer (see OnCheckInChannel() for an explanation)
+	self:LeaveChannel()
+	self.channelTimer = ApolloTimer.Create(1, true, "OnCheckInChannel", self)
 
 	self.wndMain:Invoke()
 	self:UpdateUI()
 end
 
+function Accountability:LeaveChannel()
+	if self.channelTimer then
+		self.channelTimer:Stop()
+		self.channelTimer = nil
+	end
+	self.channel = nil
+	self.channelTries = 0
+	self.inChannel = false
+	self.lastSent = nil
+	self.resendAt = nil
+end
+
 function Accountability:OnGroupLeft()
 	debugprint("You have left the group.")
+	if not self.wmr then return end
+
 	--Clear all values
-	self.channel = nil
-	self.inChannel = false
+	self:LeaveChannel()
 	self.group = {}
-	
-	--Sometimes the timer will still be going
-	--Probably should figure out why but this fixes it regardless
-	Apollo.StopTimer("CheckInChannelTimer")
 	
 	--Empty Windows are still bad
 	self:UpdateMyInterrupts()
@@ -397,6 +416,7 @@ function Accountability:OnGroupAdd(strNewGroupMember)
 	--NOTE: This function only adds new members if they don't send their initial 
 	--join/update message. The OnITChannelMessage will *usually* handle adding new group members first,
 	--and as such this function is only included for people who do not have the addon.
+	if not self.wmr then return end
 	debugprint("New party member detected.")
 	if not self.group[strNewGroupMember] then
 		debugprint("No message recieved from " .. strNewGroupMember .. ". Creating dummy slot.")
@@ -408,7 +428,7 @@ function Accountability:OnGroupAdd(strNewGroupMember)
 		for i = 1, count, 1 do
 			local player = GroupLib.GetGroupMember(i)
 			
-			if player.strCharacterName == strNewGroupMember then
+			if player and player.strCharacterName == strNewGroupMember then
 				self.group[strNewGroupMember].classId = player.eClassId
 				debugprint(self.group[strNewGroupMember].classId)
 				break
@@ -420,25 +440,10 @@ end
 
 function Accountability:OnGroupRemove(playerName)
 	debugprint("Removing " .. playerName .. " from group table.")
+	if not self.wmr or playerName == self.playername then return end
 	self.group[playerName] = nil
 
 	self:UpdateUI();
-end
-
-function Accountability:OnGroupMemberPromoted()
-	--As the group channel name is based on the party leader's name, when the leader changes
-	--all channel information must be deleted and we must join the new channel.
-	self.channel = nil
-	self.inChannel = false
-	self.group = {}
-	
-	--OnGroupJoin() is written as if we are already in the group table. Since we just erased the group table,
-	--we must add ourselves back into it.
-	self:UpdateMyInterrupts()
-	
-	--Same as if we joined a new group
-	debugprint("Joining new host channel.")
-	self:OnGroupJoin()
 end
 
 function Accountability:OnAbilityBookChange()
@@ -449,90 +454,92 @@ function Accountability:OnAbilityBookChange()
 	debugprint("LAS Change detected.")
 end
 
-function Accountability:OnITChannelMessage(channel, tMsg, strSender)
-	--Prevents people from malicously flooding channel with fake messages.
-	local inGroup = false
+function Accountability:OnITChannelMessage(channel, strMsg, strSender)
+	--Only listen to people in our group. The rest of the message is checked too, as
+	--anything unexpected in it would otherwise break the display.
+	if type(strMsg) ~= "string" or not strSender or strSender == self.playername then return end
+	if not self.group[strSender] then return end
 	debugprint("Message Recieved from " .. strSender .. ".")
-	for name, spells in pairs(self.group) do
-		if strSender == name then
-			inGroup = true
-			break
-		end
-	end
-	
-	if not inGroup then return end
-	debugprint("Sender validated.")
-	
-	--Handle message
-	self.message = tMsg
 
-	if not tMsg then
-		return
-	elseif tMsg.type == ITMsg.Join then
+	local strProtocol, strType, strBody = strMsg:match("^(%d+)|(%a)|?(.*)$")
+	if strProtocol ~= ITProtocol then return end
+
+	if strType == ITMsg.Join then
 		debugprint("Join message recieved. Sending update.")
 		self:SendUpdate()
-	elseif tMsg.type == ITMsg.Update then
+	elseif strType == ITMsg.Update then
 		debugprint("Update recieved. Updating group table.")
-		self:UpdateGroup(strSender)	
+		self:UpdateGroup(strSender, strBody)
 	end
 end
 
+function Accountability:SendMessage(strType, strBody)
+	if self.channel and self.inChannel then
+		self.channel:SendMessage(ITProtocol .. "|" .. strType .. (strBody and "|" .. strBody or ""))
+	end
+end
+
+function Accountability:OnMessageThrottled()
+	--Too many messages: try again shortly instead of losing the update
+	self.resendAt = GameLib.GetGameTime() + 2
+end
+
 function Accountability:SendUpdate()
-	--Build update table to send
-	local update = {}
-	update.spells = {}
-	update.type = ITMsg.Update
-	
 	debugprint("Attempting to send update....")
-	
+	self:RefreshMySpells()
+
+	local me = self.group[self.playername]
+	if not me then return end
+
 	--It is possible (and most likely) that when a new person joins a group, they will send their
 	--join/update message before the Group_Add event is handled. Because of this, the message must
-	--contain the persons class ID. This is so that UpdateUI() is not erroneously called from
-	--OnGroupAdd() without player.classId being set (we will recieve their join/update message before
-	--we have access to their class ID through the GroupLib)
-	update.classId = self.classId
-
-	for abilityId, interrupt in pairs(self.myInterrupts) do
-		table.insert(update.spells, {
-			id = abilityId,
-			ia = self.interruptDb[self.classId][abilityId].iaTiers[interrupt:GetTier()],
-			cd = interrupt:GetCooldownRemaining()
-		})
+	--contain the persons class ID.
+	local spells = {}
+	for i, spell in ipairs(me.spells) do
+		spells[i] = string.format("%d,%d,%d,%d", spell.id, spell.ia, spell.ready, math.ceil(spell.cd))
 	end
-	
-	self.group[self.playername].spells = update.spells
-	self:UpdateTotalIA(self.playername)
 
-	if self.channel then
-		self.channel:SendMessage(update)
-		debugprint("Message Sent!")
-	else
-		debugprint("No channel found.")
-	end
-end	
+	self.resendAt = nil
+	self.lastSent = self:GetMyState()
+	self:SendMessage(ITMsg.Update, self.classId .. "|" .. table.concat(spells, ";"))
+end
 
-function Accountability:UpdateGroup(name)
+function Accountability:UpdateGroup(name, strBody)
 	--Add/Update their group table entry
 	debugprint("Updating " .. name .. "'s group table entry.")
-	self.group[name] = {}
-	self.group[name].classId = self.message.classId
-	self.group[name].spells = self.message.spells
+	local strClass, strSpells = strBody:match("^(%d+)|(.*)$")
+	local classId = tonumber(strClass)
+	local db = classId and self.interruptDb[classId]
+	if not db then return end
+
+	local spells = {}
+	local now = GameLib.GetGameTime()
+	for id, ia, ready, cd in strSpells:gmatch("(%d+),(%d+),(%d+),(%d+)") do
+		id, ia, ready, cd = tonumber(id), tonumber(ia), tonumber(ready), tonumber(cd)
+		if db[id] and #spells < 5 then
+			table.insert(spells, {
+				id = id,
+				ia = math.min(ia, 2),
+				ready = math.min(ready, 2),
+				cd = math.min(cd, 120),
+				expires = now + math.min(cd, 120)
+			})
+		end
+	end
+
+	self.group[name] = {classId = classId, spells = spells}
 	self:UpdateTotalIA(name)
 	
 	self:UpdateUI()
 end
 
 function Accountability:UpdateTotalIA(name)
-	--Calculates total interrupt armor based on tiers and cooldown times
+	--Calculates total interrupt armor based on tiers and available casts
 	if not self.group[name] then return end
-	debugprint("Updating "  .. name .. "'s total IA.")
 	local total = 0
 	
 	for i, spell in ipairs(self.group[name].spells) do
-		if spell.cd ~= 0 then
-		else
-			total = total + spell.ia
-		end
+		total = total + spell.ia * spell.ready
 	end
 	
 	self.group[name].totalIA = total
@@ -543,59 +550,78 @@ function Accountability:UpdateMyInterrupts()
 	self.myInterrupts = {}
 	local abilities = AbilityBook.GetAbilitiesList()
 	local las = ActionSetLib.GetCurrentActionSet()
+	local db = self.interruptDb[self.classId]
 	
 	--If this is called before ActionSetLib resources are available, this will be nil
-	if not las then return end
+	if not las or not abilities or not db then
+		self.onLASUpdate = db ~= nil --Try again on the next tick
+		return
+	end
 	debugprint("Updating interrupts on self.")
 	for i, ability in ipairs(las) do
 		--Check for what current interrupts we have on our LAS
-		if self.interruptDb[self.classId][ability] then
-			local abilityData = nil
-		
+		if db[ability] then
 			for j, data in ipairs(abilities) do
 				if data.nId == ability then
-					abilityData = data.tTiers[data.nCurrentTier].splObject
+					local tier = data.tTiers and data.tTiers[data.nCurrentTier]
+					if tier and tier.splObject then
+						self.myInterrupts[ability] = {
+							spell = tier.splObject,
+							ia = db[ability].iaTiers[data.nCurrentTier] or 1
+						}
+					end
 					break
 				end
-			end
-		
-			--Record any interrupts found
-			if abilityData then
-				self.myInterrupts[ability] = abilityData
 			end
 		end
 	end
 
 	--Rebuild our group table entry
-	self.group[self.playername] = {}
-	self.group[self.playername].classId = self.classId	
-	self.group[self.playername].spells = {}
-	debugprint(table.getn(self.group))
-	
-	for abilityId, interrupt in pairs(self.myInterrupts) do
-		table.insert(self.group[self.playername].spells, {
-			id = abilityId,
-			ia = self.interruptDb[self.classId][abilityId].iaTiers[interrupt:GetTier()],
-			cd = interrupt:GetCooldownRemaining()
-		})
-	end
+	self:RefreshMySpells()
+end
 
+function Accountability:RefreshMySpells()
+	local spells = {}
+	for abilityId, interrupt in pairs(self.myInterrupts) do
+		local ready, cd = GetSpellReadiness(interrupt.spell)
+		table.insert(spells, {id = abilityId, ia = interrupt.ia, ready = ready, cd = cd})
+	end
+	table.sort(spells, function(a, b) return a.id < b.id end)
+
+	self.group[self.playername] = {classId = self.classId, spells = spells}
 	self:UpdateTotalIA(self.playername)
 end
 
+function Accountability:GetMyState()
+	--Changes only when an interrupt is used or comes back, not every time a cooldown ticks
+	local state = {}
+	for i, spell in ipairs(self.group[self.playername].spells) do
+		state[i] = spell.id .. ":" .. spell.ia .. ":" .. spell.ready .. ":" .. (spell.cd > 0 and "1" or "0")
+	end
+	return table.concat(state, ";")
+end
+
 function Accountability:OnCheckInChannel()
-	--The reason we do not immediately send a join/update message upon joining a
-	--group is because there is no gaurantee when a channel is created that it will
-	--be functional. Instead we start a timer that attempts to send a join/update over the channel
-	--until it finally succeeds.
-	--Side note: flooding an unopened channel with messages at speeds greater than 10 messages/sec
-	--will break a lot of other addons too (lol)
+	--A channel is not ready to use as soon as it is created, so this timer keeps checking.
+	--Once it is ready we announce ourselves, which makes everyone else send their interrupts.
 	if self.inChannel then return end
 	debugprint("Attempting to join channel.")
-	if self.channel and self.channel:SendMessage{type = ITMsg.Join} then
+
+	--Ask for the channel again now and then in case the first request was lost
+	if not self.channel or self.channelTries >= 10 then
+		self.channelTries = 0
+		self.channel = ICCommLib.JoinChannel(ITChannelName, ICCommLib.CodeEnumICCommChannelType.Group)
+	end
+	self.channelTries = self.channelTries + 1
+
+	if self.channel and self.channel:IsReady() then
+		self.channel:SetReceivedMessageFunction("OnITChannelMessage", self)
+		self.channel:SetThrottledFunction("OnMessageThrottled", self)
 		self.inChannel = true
+		self.channelTimer:Stop()
+		self.channelTimer = nil
+		self:SendMessage(ITMsg.Join)
 		self:SendUpdate()
-		Apollo.StopTimer("CheckInChannelTimer")
 		debugprint("Channel joined!")
 	end
 end
@@ -610,10 +636,10 @@ function Accountability:CheckLAS()
 	--check if an AbilityBookChange event has been recieved AND WindowManagementReady() has been called.
 	-- This *should* gaurantee that nothing breaks (at least it seems to).
 	if self.onLASUpdate and self.wmr then
+		self.onLASUpdate = false
 		self:UpdateMyInterrupts()
 		self:SendUpdate()
 		self.redrawUI = true
-		self.onLASUpdate = false
 		debugprint("LAS updated.")
 	end	
 end
@@ -637,35 +663,56 @@ function Accountability:CheckGroupStatus()
 end
 
 function Accountability:CheckMyCooldowns()
-	--Continuously check if we have used an interrupt, and send a message if we have
-	for abilityId, interrupt in pairs(self.myInterrupts) do
-		if interrupt:GetCooldownRemaining() > 0 then
-			self:SendUpdate()
-			self.redrawUI = true
-			self.onCooldown = true
-			debugprint("Interrupt used, sending update to group.")
-			return
-		end
+	--Tell the group when an interrupt is used or comes back. Everyone counts the
+	--cooldown down themselves, so there is no need to send it twice a second.
+	self:RefreshMySpells()
+
+	local cooling = false
+	for i, spell in ipairs(self.group[self.playername].spells) do
+		cooling = cooling or spell.cd > 0
 	end
-	
-	--Because the UI is only updated for other party members when an update message is recieved,
-	--we must send one final update message once all our cooldowns are up, otherwise the UI will
-	--display our last used cooldown as being perpetually at 0 seconds left. This is why the 
-	--onCooldown flag is used.
-	if self.onCooldown then
-		debugprint("All interrupts back up, sending final update.")
+	--One extra redraw after the last cooldown ends, to clear the timer text
+	if cooling or self.onCooldown then
+		self.redrawUI = true
+	end
+	self.onCooldown = cooling
+
+	if self:GetMyState() ~= self.lastSent or (self.resendAt and GameLib.GetGameTime() >= self.resendAt) then
 		self:SendUpdate()
 		self.redrawUI = true
-		self.onCooldown = false
+	end
+end
+
+function Accountability:CheckGroupCooldowns()
+	--Count down the cooldowns other people told us about
+	local now = GameLib.GetGameTime()
+	for name, player in pairs(self.group) do
+		for i, spell in ipairs(player.spells) do
+			if spell.expires then
+				spell.cd = math.max(0, spell.expires - now)
+				if spell.cd == 0 then
+					spell.expires = nil
+					spell.ready = math.max(spell.ready, 1)
+					self:UpdateTotalIA(name)
+				end
+				self.redrawUI = true
+			end
+		end
 	end
 end
 
 function Accountability:OnHalfSecond()
 	--Every half second we check if we have changed our LAS, if a group member has died or gone offline,
 	--or if we have used a cooldown.
+	if not self.wmr then
+		self:OnWindowManagementReady()
+		return
+	end
+
 	self:CheckLAS() 
 	self:CheckGroupStatus()
 	self:CheckMyCooldowns()
+	self:CheckGroupCooldowns()
 	
 	--If any check function has found an update, we will redraw the UI.
 	if self.redrawUI then
@@ -684,6 +731,26 @@ end
 
 
 --Utilities
+
+--Returns how many times the spell can be cast right now, and the seconds until the next
+--cast comes back. Grapple and Gate hold two charges at higher tiers.
+function GetSpellReadiness(spell)
+	local cd = spell:GetCooldownRemaining() or 0
+	local charges = spell:GetAbilityCharges()
+
+	if charges and (charges.nChargesMax or 0) > 1 then
+		local ready = charges.nChargesRemaining or 0
+		if ready >= charges.nChargesMax then
+			return ready, 0
+		end
+		local left = charges.fRechargePercentRemaining or 0
+		if left > 1 then left = left / 100 end
+		return ready, math.max(left * (charges.fRechargeTime or 0), 0.1)
+	end
+
+	return cd > 0 and 0 or 1, cd
+end
+
 function IsOnline(strPlayerName)
 	local player = GameLib.GetPlayerUnit()
 	
@@ -696,7 +763,7 @@ function IsOnline(strPlayerName)
 		for i = 1, count, 1 do
 			local player = GroupLib.GetGroupMember(i)
 			
-			if player.strCharacterName == strPlayerName then
+			if player and player.strCharacterName == strPlayerName then
 				return player.bIsOnline
 			end
 		end
@@ -716,7 +783,7 @@ function IsAlive(strPlayerName)
 		for i = 1, count, 1 do
 			local player = GroupLib.GetGroupMember(i)
 			
-			if player.strCharacterName == strPlayerName then
+			if player and player.strCharacterName == strPlayerName then
 				return player.nHealth > 0
 			end
 		end

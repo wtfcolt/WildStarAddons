@@ -322,26 +322,29 @@ function A:LoadPlayer(rowIndex, name, color)
 	uiname:SetText(name)
 	uiname:SetTextColor(color)
 
-	self.rows[rowIndex]:FindChild("ClassIcon"):SetSprite(ClassIcons[player.classId])
+	self.rows[rowIndex]:FindChild("ClassIcon"):SetSprite(ClassIcons[player.classId or 0] or "")
 	
 	local uitotal = self.rows[rowIndex]:FindChild("Total")
-	uitotal:SetText(player.totalIA)
+	uitotal:SetText(player.totalIA or "")
 	uitotal:SetTextColor(color)
 	
 	for i = 1, 3, 1 do
 		local icon = self.rows[rowIndex]:FindChild("Spell" .. i)
 		
-		icon:SetSprite(nil)
+		icon:SetSprite("")
 		icon:SetText("")
 
 		if player.spells[i] then
 			icon:SetSprite(self.interruptDb[player.classId][player.spells[i].id].sprite)
 			
-			if player.spells[i].cd > 0 then
+			if player.spells[i].ready == 0 then
 				icon:SetBGColor(CColor.new(0.2, 0.2, 0.2))
 				icon:SetText(math.floor(player.spells[i].cd) .. "s")
 			else
 				icon:SetBGColor(CColor.new(1, 1, 1))
+				if player.spells[i].ready > 1 then
+					icon:SetText("x" .. player.spells[i].ready)
+				end
 			end
 		end
 	end
